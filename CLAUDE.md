@@ -112,8 +112,10 @@ When updating AG-Grid:
    total's `pinnedSibling`) are outside `childrenAfterGroup`, so AG-Grid never
    recomputes their `selectable`; `isRowSelectionBlocked` checks the footer
    node's own `selectable` before redirecting to `primaryRow`; and a checkbox
-   reads `selectable` when built only if `rowSelection.checkboxes` is a
-   function. Guard: `test/test_grid_footer_unselectable.py`.
+   reads `selectable` when built only if `rowSelection.checkboxes` (or, in
+   the legacy string mode, the colDef's `checkboxSelection`) is a function —
+   while `checkboxes` is also read for truthiness, so `false` must stay a
+   constant. Guard: `test/test_grid_footer_unselectable.py`.
 
 ## Build & Dev
 

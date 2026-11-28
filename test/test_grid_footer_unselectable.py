@@ -27,6 +27,9 @@ GROUPED_GRID = 0
 PIVOT_GRID = 1
 PINNED_GRID = 2
 PLAIN_GRID = 3
+NO_CHECKBOX_GRID = 4
+LEGACY_GRID = 5
+FLAT_GRID = 6
 
 AUTO = '[col-id^="ag-Grid-AutoColumn"]'
 SETTLE = 1.5  # longer than a selection event's rerun round trip
@@ -43,13 +46,18 @@ def go_to_app(page: Page, streamlit_app: StreamlitRunner):
     page.goto(streamlit_app.server_url)
     page.get_by_role("img", name="Running...").is_hidden()
     page.wait_for_function(
-        "() => document.querySelectorAll('.ag-root-wrapper').length >= 4",
+        "() => document.querySelectorAll('.ag-root-wrapper').length >= 7",
         timeout=60000,
     )
+    # Grids 0-5 label their grand total "Total" in the auto-group column;
+    # grid 6 has no grouping, so its total is found by the footer class.
     page.wait_for_function(
-        """() => [...document.querySelectorAll('.ag-root-wrapper')].slice(0, 4)
-             .every(g => [...g.querySelectorAll('.ag-row')]
-               .some(r => r.textContent.trim().startsWith('Total')))""",
+        """() => {
+          const grids = [...document.querySelectorAll('.ag-root-wrapper')];
+          return grids.slice(0, 6).every(g => [...g.querySelectorAll('.ag-row')]
+                   .some(r => r.textContent.trim().startsWith('Total')))
+            && grids[6].querySelector('.ag-row-footer') !== null;
+        }""",
         timeout=60000,
     )
 
@@ -175,7 +183,51 @@ def test_regroup_keeps_footers_unselectable(page: Page):
     cell(page, GROUPED_GRID, "Total").click()
     cell(page, GROUPED_GRID, "Total 1").click()
     assert_nothing_selected(page, GROUPED_GRID)
-    assert not checkbox(page, GROUPED_GRID, "Total 1").first.is_visible()
+    # "Total 1" is a new footer node; "Total" is the same node, its row only
+    # redrawn — both checkboxes are built after the mark.
+    for label in ("Total 1", "Total"):
+        boxes = checkbox(page, GROUPED_GRID, label)
+        assert all(not boxes.nth(i).is_visible() for i in range(boxes.count())), label
+
+
+def footer_checkboxes_visible(page: Page, index: int) -> int:
+    return page.evaluate(
+        """(gridIndex) => {
+          const g = document.querySelectorAll('.ag-root-wrapper')[gridIndex];
+          return [...g.querySelectorAll('.ag-row-footer .ag-selection-checkbox')]
+            .filter(c => getComputedStyle(c).display !== 'none'
+                         && !c.classList.contains('ag-invisible')).length;
+        }""",
+        index,
+    )
+
+
+def test_legacy_mode_footer_checkboxes_stay_hidden_after_a_live_update(page: Page):
+    assert footer_checkboxes_visible(page, LEGACY_GRID) == 0
+    runs = int(marker(page, "runs"))
+    page.get_by_test_id("stWidgetLabel").get_by_text("regroup").click()
+    eventually(lambda: _assert_equal(int(marker(page, "runs")) > runs, True))
+    eventually(lambda: row_index(page, LEGACY_GRID, "Total 1"))
+    time.sleep(SETTLE)
+    assert footer_checkboxes_visible(page, LEGACY_GRID) == 0
+    cell(page, LEGACY_GRID, "Total").click()
+    assert_nothing_selected(page, LEGACY_GRID)
+
+
+def test_checkboxes_off_means_no_selection_column(page: Page):
+    g = grid(page, NO_CHECKBOX_GRID)
+    assert g.locator('[col-id="ag-Grid-SelectionColumn"]').count() == 0
+    assert g.locator(".ag-selection-checkbox:visible").count() == 0
+    cell(page, NO_CHECKBOX_GRID, "Total").click()
+    assert_nothing_selected(page, NO_CHECKBOX_GRID)
+
+
+def test_grand_total_without_grouping_selects_nothing(page: Page):
+    total = grid(page, FLAT_GRID).locator(".ag-row-footer")
+    boxes = total.locator(".ag-selection-checkbox")
+    assert all(not boxes.nth(i).is_visible() for i in range(boxes.count()))
+    total.locator('[col-id="value"]').first.click()
+    assert_nothing_selected(page, FLAT_GRID)
 
 
 def test_grid_without_selection_renders(page: Page):

@@ -8,6 +8,7 @@
 import assert from "node:assert/strict"
 import {
   dynamicCheckboxes,
+  dynamicColDefCheckboxes,
   markFootersUnselectable,
   type FooterHost,
   type FooterNode,
@@ -93,13 +94,16 @@ assert.equal(markFootersUnselectable([{}, { sibling: null, parent: null }]), 0)
   for (const [given, expected] of [
     [undefined, true],
     [true, true],
-    [false, false],
   ] as const) {
     const out = dynamicCheckboxes({ mode: "multiRow", checkboxes: given })
     assert.equal(typeof out.checkboxes, "function")
     assert.equal((out.checkboxes as unknown as () => boolean)(), expected)
     assert.equal(out.mode, "multiRow")
   }
+  // `false` stays a constant: AG-Grid reads `checkboxes` for truthiness to
+  // decide whether a selection column exists, and a function is always truthy.
+  const off = { mode: "multiRow", checkboxes: false }
+  assert.equal(dynamicCheckboxes(off), off)
   const callerFn = () => false
   const kept = { mode: "multiRow", checkboxes: callerFn }
   assert.equal(dynamicCheckboxes(kept), kept)
@@ -109,4 +113,36 @@ assert.equal(markFootersUnselectable([{}, { sibling: null, parent: null }]), 0)
   for (const junk of [undefined, null, "multiple", 7]) {
     assert.equal(dynamicCheckboxes(junk), junk)
   }
+}
+
+// --- dynamicColDefCheckboxes: legacy `checkboxSelection: true`, same idea ---------
+// The string `rowSelection` mode (GridOptionsBuilder.configure_selection) puts
+// `checkboxSelection: true` on a colDef; a rebuilt checkbox reads `selectable`
+// only when that is a function.
+{
+  const out = dynamicColDefCheckboxes({ field: "a", checkboxSelection: true })
+  assert.equal(typeof out.checkboxSelection, "function")
+  assert.equal((out.checkboxSelection as unknown as () => boolean)(), true)
+  assert.equal(out.field, "a")
+
+  const nested = dynamicColDefCheckboxes({
+    headerName: "g",
+    children: [{ field: "b", checkboxSelection: true }, { field: "c" }],
+  })
+  assert.equal(typeof nested.children[0].checkboxSelection, "function")
+  assert.deepEqual(nested.children[1], { field: "c" })
+
+  for (const kept of [
+    { field: "x" },
+    { field: "x", checkboxSelection: false },
+    { field: "x", checkboxSelection: () => true },
+  ]) {
+    assert.equal(dynamicColDefCheckboxes(kept), kept)
+  }
+  for (const junk of [undefined, null, "x", 7]) {
+    assert.equal(dynamicColDefCheckboxes(junk), junk)
+  }
+  const input = { field: "a", checkboxSelection: true }
+  dynamicColDefCheckboxes(input)
+  assert.equal(input.checkboxSelection, true)
 }

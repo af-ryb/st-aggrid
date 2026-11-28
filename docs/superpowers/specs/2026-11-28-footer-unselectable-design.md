@@ -29,7 +29,7 @@ declaration; the consumer then drops its JsCode (dash-ai slice row 3).
   footer node) — the caller's own call, not guarded.
 - Changing the meaning of the caller's `rowSelection.checkboxes`,
   `suppressKeyboardEvent` or `hideDisabledCheckboxes` (a constant
-  `checkboxes` is re-expressed as a function of the same value).
+  `true` is re-expressed as a function returning `true`).
 - `headerCheckbox` / select-all.
 
 ## Constraints (AG-Grid 36.1, verified in `main.cjs.js`)
@@ -78,9 +78,13 @@ Rejected outright: a post-hoc `selectionChanged` guard that deselects the root
   `selectableChanged` on the node.
 - A checkbox built after the flag (`redrawRows` after a live update,
   scrolling a row back in) reads `selectable` only when
-  `rowSelection.checkboxes` is a function. A constant (or missing) value is
-  therefore passed on as a function returning the same value; a caller's own
-  function is kept. Found by the e2e regroup test during implementation.
+  `rowSelection.checkboxes` is a function. `true` (or missing) is therefore
+  passed on as `() => true`; `false` stays a constant, because AG-Grid also
+  reads `checkboxes` for truthiness to decide whether a selection column
+  exists; a caller's own function is kept. The legacy string mode reads the
+  colDef's `checkboxSelection` instead, so a `true` there (in `columnDefs`,
+  their `children`, `defaultColDef`, `autoGroupColumnDef`) is wrapped the same
+  way. Found by the e2e regroup test and the final review.
 - A pinned grand total is its own node (`pinnedSibling`) and is marked with
   its footer.
 

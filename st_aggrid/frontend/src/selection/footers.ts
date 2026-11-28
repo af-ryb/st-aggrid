@@ -49,18 +49,43 @@ export function markFootersUnselectable(nodes: Iterable<FooterHost>): number {
   return changed
 }
 
-/** `rowSelection` with a constant `checkboxes` (or none) turned into a
- *  function returning the same value; anything else is returned as given.
+/** `rowSelection` with `checkboxes: true` (or none — AG-Grid's default)
+ *  turned into a function returning `true`; anything else is returned as
+ *  given.
  *
  *  AG-Grid's checkbox reads its row's `selectable` when it is built only if
  *  `checkboxes` is a function. With a constant, every footer row re-created
  *  after the mark (`redrawRows`, scrolling back into view) shows a checkbox —
  *  inert, since the click is still blocked, but visible. Same value, so the
- *  caller's choice stands. A caller's own function is kept untouched. */
+ *  caller's choice stands. `false` and a caller's own function are kept. */
 export function dynamicCheckboxes<T>(rowSelection: T): T {
   if (rowSelection === null || typeof rowSelection !== "object") return rowSelection
   const current = (rowSelection as { checkboxes?: unknown }).checkboxes
-  if (typeof current === "function") return rowSelection
-  const value = current ?? true
-  return { ...rowSelection, checkboxes: () => value }
+  // `false` stays a constant: AG-Grid also reads `checkboxes` for
+  // truthiness to decide whether a selection column exists at all, and a
+  // function is always truthy. With `false` no footer checkbox is drawn.
+  if (typeof current === "function" || current === false) return rowSelection
+  return { ...rowSelection, checkboxes: () => true }
+}
+
+/** A colDef (and its `children`, recursively) with `checkboxSelection: true`
+ *  turned into a function returning `true`; anything else is returned as
+ *  given. The legacy string `rowSelection` mode — what
+ *  `GridOptionsBuilder.configure_selection(use_checkbox=True)` emits — reads
+ *  the checkbox from the colDef, with the same rebuild problem as
+ *  `dynamicCheckboxes`. `false` and functions are left alone. */
+export function dynamicColDefCheckboxes<T>(colDef: T): T {
+  if (colDef === null || typeof colDef !== "object") return colDef
+  const def = colDef as { checkboxSelection?: unknown; children?: unknown }
+  let out: Record<string, unknown> | null = null
+  if (def.checkboxSelection === true) {
+    out = { ...def, checkboxSelection: () => true }
+  }
+  if (Array.isArray(def.children)) {
+    const children = def.children.map((child) => dynamicColDefCheckboxes(child))
+    if (children.some((child, i) => child !== (def.children as unknown[])[i])) {
+      out = { ...(out ?? def), children }
+    }
+  }
+  return (out ?? colDef) as T
 }
