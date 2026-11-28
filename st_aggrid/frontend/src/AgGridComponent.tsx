@@ -45,6 +45,8 @@ import type { AgGridData } from "./types/AgGridTypes"
 import { ColorScaleRuntime, attachColorScaleInvalidation, clearStats } from "./colorScales"
 import { sanitizeState, serializeState } from "./colorScales/overrides"
 import { markFootersUnselectable, type FooterHost } from "./selection/footers"
+import { CLEAR_SELECTION_EVENT, CLEAR_SELECTION_SOURCE } from "./selection/clearSelection"
+import type { ClearSelectionHolder } from "./selection/clearSelection"
 
 import "@fontsource/source-sans-pro"
 import "./AgGrid.css"
@@ -228,6 +230,12 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
   })
   const hasRollup = data.rollup_meta != null
   const rollupHolder = hasRollup ? rollupHolderRef.current : undefined
+
+  // The clear-selection toolbar item's route to the collector: one holder per
+  // mount, injected into every `context` `parseGridOptions` builds. AG-Grid
+  // reads `context` at grid creation only, so `onClear` is reassigned below
+  // (after `collectNow` exists) while the object itself never changes.
+  const clearSelectionHolderRef = useRef<ClearSelectionHolder>({ onClear: () => {} })
 
   const debug = data.debug || false
 
@@ -452,7 +460,8 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
       data,
       streamlitTheme,
       colorScaleRuntimeRef.current ?? undefined,
-      rollupHolder
+      rollupHolder,
+      clearSelectionHolderRef.current
     )
     // Defensive: strip any rowData that may have been carried over so the
     // separate <AgGridReact rowData> prop is the single source of truth.
@@ -571,6 +580,16 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
     collectNow("stColorScaleChanged", { colId, source: "uiColorScaleMenu" })
   }
 
+  // The toolbar's clear button reports here, unconditionally: unlike
+  // `stColorScaleChanged` it is not gated on `update_on`, because the
+  // `deselectAll()` it follows dispatches `selectionChanged` with an `api*`
+  // source the collector drops — without this, Python would never learn the
+  // selection is empty. Assigned during render so the closure the item reaches
+  // through `context` always calls the current collector.
+  clearSelectionHolderRef.current.onClear = () => {
+    collectNow(CLEAR_SELECTION_EVENT, { source: CLEAR_SELECTION_SOURCE })
+  }
+
   // Explicit API call hook
   useExplicitApiCall({
     gridApi,
@@ -603,7 +622,8 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
         data,
         undefined,
         colorScaleRuntimeRef.current ?? undefined,
-        rollupHolder
+        rollupHolder,
+        clearSelectionHolderRef.current
       )
       delete (go as any).rowData
       // `updateGridOptions` keeps every key it is not given. A rerun whose
