@@ -1,0 +1,7 @@
+# The frontend bundle is generated (`corepack yarn build`) and committed on
+# purpose: installs come straight from git with no build step. Every rebuild
+# re-emits ~200k lines under new content-hashed names, so mark it generated
+# (GitHub collapses it in pull requests and leaves it out of language stats)
+# and keep it out of textual diffs (`git diff` shows "Binary files differ").
+# `git status` and `scripts/release.sh`'s stale-bundle check are unaffected.
+st_aggrid/frontend/build/** linguist-generated=true -diff
