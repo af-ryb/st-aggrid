@@ -57,6 +57,8 @@ v2 uses Streamlit Custom Components v2 which renders directly in the DOM, elimin
 
 This fork removes all data editing functionality. The grid is for display, selection, filtering, sorting, and data export only.
 
+Footer rows — group subtotals and the grand total, pinned or not — are never selectable, by checkbox, Space or click: selecting one would mean "select the whole group" or "select everything". Group rows and leaves select as usual. To make every re-created row re-check this, `rowSelection.checkboxes: true` (or unset) and a colDef's `checkboxSelection: true` (the legacy string mode `GridOptionsBuilder.configure_selection(use_checkbox=True)` emits) reach AG-Grid as functions returning `true`; `false` and functions of your own are kept as they are.
+
 ### Auto-Collect
 
 The `collect` parameter specifies which AG-Grid API methods to call automatically after each grid event. Results are available as properties on the returned `AgGridResult`:

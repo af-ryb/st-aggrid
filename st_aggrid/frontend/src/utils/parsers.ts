@@ -18,6 +18,7 @@ import {
   registerRowFill,
 } from "../colorScales"
 import { registerColorScaleMenu } from "../colorScales/menu"
+import { dynamicCheckboxes, dynamicColDefCheckboxes } from "../selection/footers"
 
 export function parseGridOptions(
   data: AgGridData,
@@ -36,6 +37,23 @@ export function parseGridOptions(
     console.warn(
       "getRowId was not set. Auto Rows hashes will be used as row ids."
     )
+  }
+
+  // Footer rows are never selectable (`selection/footers.ts`); a checkbox
+  // honours that on every re-created row only when `checkboxes` is a function.
+  // The legacy string mode reads the checkbox from `checkboxSelection` on a
+  // colDef instead, with the same need.
+  if (gridOptions.rowSelection !== undefined) {
+    gridOptions.rowSelection = dynamicCheckboxes(gridOptions.rowSelection)
+  }
+  if (Array.isArray(gridOptions.columnDefs)) {
+    gridOptions.columnDefs = gridOptions.columnDefs.map((def) => dynamicColDefCheckboxes(def))
+  }
+  if (gridOptions.defaultColDef !== undefined) {
+    gridOptions.defaultColDef = dynamicColDefCheckboxes(gridOptions.defaultColDef)
+  }
+  if (gridOptions.autoGroupColumnDef !== undefined) {
+    gridOptions.autoGroupColumnDef = dynamicColDefCheckboxes(gridOptions.autoGroupColumnDef)
   }
 
   // Add custom column formatters

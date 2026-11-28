@@ -55,6 +55,7 @@ st_aggrid/                   # Python package
     │   ├── colorScales/overrides.ts   # the reader's layer: sanitise, apply a choice, candidate order (pure)
     │   ├── colorScales/menu.ts        # eligibility, the Colour scale ▸ item, the two menu-hook wrappers
     │   ├── colorScales/rowFill.ts     # stRowFill rules: sanitise + group-row predicate (pure)
+    │   ├── selection/footers.ts      # footer rows never selectable: mark + dynamic checkboxes (pure)
     │   ├── colorScales/index.ts       # declaration resolution (three layers), cellStyle, registration
     │   ├── hooks/useAutoCollect.ts   # Auto-collect hook
     │   ├── hooks/useExplicitApiCall.ts
@@ -106,6 +107,15 @@ When updating AG-Grid:
    interface, and that a group footer node still carries `footer: true` (the
    only thing `stRowFill` tells it from its group by; guard:
    `test/test_grid_row_fill.py`).
+9. Footer rows are never selectable, and that rests on internals: footer
+   nodes (a group's `sibling`, the root's for the grand total, plus a pinned
+   total's `pinnedSibling`) are outside `childrenAfterGroup`, so AG-Grid never
+   recomputes their `selectable`; `isRowSelectionBlocked` checks the footer
+   node's own `selectable` before redirecting to `primaryRow`; and a checkbox
+   reads `selectable` when built only if `rowSelection.checkboxes` (or, in
+   the legacy string mode, the colDef's `checkboxSelection`) is a function —
+   while `checkboxes` is also read for truthiness, so `false` must stay a
+   constant. Guard: `test/test_grid_footer_unselectable.py`.
 
 ## Build & Dev
 
@@ -226,7 +236,7 @@ Python build: **hatchling** (via `uv build`).
 - Ratio tests never hand-type an expected number: `test/ratio_fixture.py` owns
   the data and the arithmetic, and declares the nodes it cannot discriminate.
 - The pure modules (`colorScales/normalize.ts`, `schemes.ts`,
-  `overrides.ts`, `rowFill.ts`, `aggFuncs/rollupKey.ts`) import nothing and are exercised by
+  `overrides.ts`, `rowFill.ts`, `aggFuncs/rollupKey.ts`, `selection/footers.ts`) import nothing and are exercised by
   `src/*/__checks__/*.check.ts`, run with plain
   `node <path>.check.ts` — Node 22 strips the types, so the arithmetic has a
   fast test cycle without a JS test runner in a package that ships to the

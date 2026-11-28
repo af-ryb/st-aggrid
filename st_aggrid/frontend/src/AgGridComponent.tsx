@@ -44,6 +44,7 @@ import type { RollupHolder, RollupMeta } from "./aggFuncs/stRollup"
 import type { AgGridData } from "./types/AgGridTypes"
 import { ColorScaleRuntime, attachColorScaleInvalidation, clearStats } from "./colorScales"
 import { sanitizeState, serializeState } from "./colorScales/overrides"
+import { markFootersUnselectable, type FooterHost } from "./selection/footers"
 
 import "@fontsource/source-sans-pro"
 import "./AgGrid.css"
@@ -171,6 +172,9 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
   // statistics cache (registered in onGridReady). Held in a ref so the
   // unmount effect can tear it down.
   const colorScaleCleanupRef = useRef<(() => void) | null>(null)
+  // Cleanup for the modelUpdated listener that keeps footer rows unselectable
+  // (registered in onGridReady, see `selection/footers.ts`).
+  const footerGuardCleanupRef = useRef<(() => void) | null>(null)
 
   // Cell Notes (AG-Grid 35.3 Enterprise) store. Held in a ref (not state) so the
   // getNote/setNote closures read the live map at call time and never go stale,
@@ -909,6 +913,8 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
       findCleanupRef.current = null
       colorScaleCleanupRef.current?.()
       colorScaleCleanupRef.current = null
+      footerGuardCleanupRef.current?.()
+      footerGuardCleanupRef.current = null
       rowGroupOrderCleanupRef.current?.()
       rowGroupOrderCleanupRef.current = null
     }
@@ -945,6 +951,27 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
       // this drops them and repaints when filtering, sorting or new data
       // changes what the population is. Torn down in the unmount effect.
       colorScaleCleanupRef.current = attachColorScaleInvalidation(event.api)
+
+      // Footer rows are never selectable. Footer nodes are rebuilt by every
+      // row-model refresh that regroups, so the mark is re-applied on each
+      // `modelUpdated`; once now as well, because the first one can fire
+      // before `gridReady`. `sibling` / `parent` / `dispatchRowEvent` are
+      // RowNode internals — guarded by test/test_grid_footer_unselectable.py.
+      const markFooters = () => {
+        if (event.api.isDestroyed()) return
+        const nodes: FooterHost[] = []
+        event.api.forEachNode((node) => {
+          nodes.push(node as unknown as FooterHost)
+        })
+        markFootersUnselectable(nodes)
+      }
+      markFooters()
+      event.api.addEventListener("modelUpdated", markFooters)
+      footerGuardCleanupRef.current = () => {
+        if (!event.api.isDestroyed()) {
+          event.api.removeEventListener("modelUpdated", markFooters)
+        }
+      }
 
       // Keep the multipleColumns auto-group columns in row-group order whenever
       // the row grouping changes by ANY means — including an interactive
