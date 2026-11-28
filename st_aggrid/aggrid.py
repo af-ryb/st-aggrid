@@ -8,6 +8,10 @@ import streamlit as st
 
 from st_aggrid.aggrid_utils import _parse_data_and_grid_options
 from st_aggrid.color_scale import validate_color_scale_columns, validate_color_scale_state
+from st_aggrid.clear_selection import (
+    CLEAR_SELECTION_TOOLBAR_ITEM,
+    declares_clear_selection,
+)
 from st_aggrid.component import get_aggrid_component
 from st_aggrid.ratio import validate_ratio_columns
 from st_aggrid.result import AgGridResult
@@ -35,7 +39,9 @@ LIFECYCLE_UPDATE_ON_EVENTS: frozenset = frozenset(
 #: Events the component raises itself rather than AG-Grid. They never reach
 #: ``addEventListener``; the frontend calls the collector directly. Mirrors
 #: ``SYNTHETIC_EVENTS`` in ``frontend/src/hooks/useAutoCollect.ts``.
-SYNTHETIC_UPDATE_ON_EVENTS: frozenset = frozenset({"stColorScaleChanged"})
+SYNTHETIC_UPDATE_ON_EVENTS: frozenset = frozenset(
+    {"stColorScaleChanged", "stSelectionCleared"}
+)
 
 
 def validate_update_on(update_on: Optional[List]) -> None:
@@ -90,6 +96,31 @@ def validate_update_on(update_on: Optional[List]) -> None:
             "raised by the component itself, once per reader action, not by "
             "AG-Grid, so there is no burst of firings for a debounce to "
             f"coalesce. Pass the bare event name instead (e.g. {synthetic[0]!r})."
+        )
+
+
+def _warn_if_clear_selection_without_enterprise(
+    toolbar: Optional[Dict],
+    grid_options: Optional[Dict],
+    enable_enterprise_modules: Union[bool, str],
+) -> None:
+    """Warn when the clear-selection item is declared in community mode.
+
+    The native toolbar is an Enterprise feature, so the item would silently not
+    render. Looks at both the ``toolbar`` parameter and
+    ``grid_options["toolbar"]``; any truthy ``enable_enterprise_modules``
+    (``True`` or a string such as ``"enterprise+AgCharts"``) is enough.
+    """
+    if enable_enterprise_modules:
+        return
+    declared = declares_clear_selection(toolbar) or declares_clear_selection(
+        grid_options.get("toolbar") if isinstance(grid_options, dict) else None
+    )
+    if declared:
+        warnings.warn(
+            f"{CLEAR_SELECTION_TOOLBAR_ITEM} requires enable_enterprise_modules; "
+            "the native toolbar does not render in community mode.",
+            stacklevel=3,
         )
 
 
@@ -237,6 +268,9 @@ def AgGrid(
         LIFECYCLE_UPDATE_ON_EVENTS and the README's Auto-Collect section.
         ``"stColorScaleChanged"`` is raised by the component when the reader
         picks a colour scale from a menu; it cannot be debounced.
+        ``"stSelectionCleared"`` is raised by the clear-selection toolbar item
+        (``"stClearSelectionToolbarItem"``) and is sent whether or not it is
+        listed; it cannot be debounced.
 
     allow_unsafe_jscode : bool, optional
         Allow JsCode injection in grid_options. Default: False.
@@ -325,7 +359,9 @@ def AgGrid(
         ``{"items": ["agQuickFilterToolbarItem", "separator", "agFindToolbarItem"]}``.
         Built-in items (``agQuickFilterToolbarItem``, ``agFindToolbarItem``,
         ``agRowGroupPanelToolbarItem``, ``agPivotPanelToolbarItem``,
-        ``agMenuToolbarItem``, ``separator``) are plain strings. Custom action items
+        ``agMenuToolbarItem``, ``separator``) are plain strings, as is this
+        package's ``stClearSelectionToolbarItem`` ("Clear selection": deselects
+        every row and raises the ``stSelectionCleared`` event). Custom action items
         are **dicts** — ``{"label", "icon", "alignment", "action": JsCode(...)}`` —
         and need ``allow_unsafe_jscode=True`` for the ``action`` callback (a bare
         ``JsCode`` as a direct list element is NOT converted; wrap it in the item
@@ -494,6 +530,10 @@ def AgGrid(
                 toolbar, lambda v: v.js_code if isinstance(v, JsCode) else v
             )
         grid_options["toolbar"] = toolbar
+
+    _warn_if_clear_selection_without_enterprise(
+        toolbar, grid_options, enable_enterprise_modules
+    )
 
     # Cell Notes (35.3) require Enterprise. Warn + drop in community mode rather
     # than shipping a notesDataSource the grid can't honor.
