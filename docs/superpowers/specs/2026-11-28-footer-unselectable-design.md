@@ -27,8 +27,9 @@ declaration; the consumer then drops its JsCode (dash-ai slice row 3).
 
 - Programmatic selection (`node.setSelected` / `api.setNodesSelected` on a
   footer node) — the caller's own call, not guarded.
-- Changing the caller's `rowSelection.checkboxes`, `suppressKeyboardEvent`
-  or `hideDisabledCheckboxes`.
+- Changing the meaning of the caller's `rowSelection.checkboxes`,
+  `suppressKeyboardEvent` or `hideDisabledCheckboxes` (a constant
+  `checkboxes` is re-expressed as a function of the same value).
 - `headerCheckbox` / select-all.
 
 ## Constraints (AG-Grid 36.1, verified in `main.cjs.js`)
@@ -73,10 +74,15 @@ Rejected outright: a post-hoc `selectionChanged` guard that deselects the root
   selectable in any mode, and the cost is negligible.
 - The checkbox follows the caller's `hideDisabledCheckboxes`: hidden with it,
   disabled without it.
-- Risk: a checkbox already rendered before the flag is set may not notice,
-  because a direct field write dispatches no `selectableChanged`. The e2e test
-  checks it; if it fails, set the flag through AG-Grid's own path that does
-  dispatch it.
+- A checkbox already rendered before the flag is set is told by dispatching
+  `selectableChanged` on the node.
+- A checkbox built after the flag (`redrawRows` after a live update,
+  scrolling a row back in) reads `selectable` only when
+  `rowSelection.checkboxes` is a function. A constant (or missing) value is
+  therefore passed on as a function returning the same value; a caller's own
+  function is kept. Found by the e2e regroup test during implementation.
+- A pinned grand total is its own node (`pinnedSibling`) and is marked with
+  its footer.
 
 ## Guard
 

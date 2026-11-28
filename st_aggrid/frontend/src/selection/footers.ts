@@ -18,6 +18,9 @@ export type FooterNode = {
   footer?: boolean
   selectable: boolean
   dispatchRowEvent?: (type: "selectableChanged") => void
+  /** A pinned grand total is a separate node that copies `selectable` from
+   *  this one only when AG-Grid recomputes it — which it never does here. */
+  pinnedSibling?: FooterNode | null
 }
 
 export type FooterHost = {
@@ -31,7 +34,7 @@ function mark(node: FooterNode | null | undefined): number {
   // A checkbox already painted listens for this event; a bare field write
   // would leave it visible and enabled.
   node.dispatchRowEvent?.("selectableChanged")
-  return 1
+  return 1 + mark(node.pinnedSibling)
 }
 
 /** Marks the footer sibling of every node and of its parent unselectable.
@@ -44,4 +47,20 @@ export function markFootersUnselectable(nodes: Iterable<FooterHost>): number {
     changed += mark(node.parent?.sibling)
   }
   return changed
+}
+
+/** `rowSelection` with a constant `checkboxes` (or none) turned into a
+ *  function returning the same value; anything else is returned as given.
+ *
+ *  AG-Grid's checkbox reads its row's `selectable` when it is built only if
+ *  `checkboxes` is a function. With a constant, every footer row re-created
+ *  after the mark (`redrawRows`, scrolling back into view) shows a checkbox —
+ *  inert, since the click is still blocked, but visible. Same value, so the
+ *  caller's choice stands. A caller's own function is kept untouched. */
+export function dynamicCheckboxes<T>(rowSelection: T): T {
+  if (rowSelection === null || typeof rowSelection !== "object") return rowSelection
+  const current = (rowSelection as { checkboxes?: unknown }).checkboxes
+  if (typeof current === "function") return rowSelection
+  const value = current ?? true
+  return { ...rowSelection, checkboxes: () => value }
 }

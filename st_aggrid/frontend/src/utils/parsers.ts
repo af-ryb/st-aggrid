@@ -18,6 +18,7 @@ import {
   registerRowFill,
 } from "../colorScales"
 import { registerColorScaleMenu } from "../colorScales/menu"
+import { dynamicCheckboxes } from "../selection/footers"
 
 export function parseGridOptions(
   data: AgGridData,
@@ -36,6 +37,12 @@ export function parseGridOptions(
     console.warn(
       "getRowId was not set. Auto Rows hashes will be used as row ids."
     )
+  }
+
+  // Footer rows are never selectable (`selection/footers.ts`); a checkbox
+  // honours that on every re-created row only when `checkboxes` is a function.
+  if (gridOptions.rowSelection !== undefined) {
+    gridOptions.rowSelection = dynamicCheckboxes(gridOptions.rowSelection)
   }
 
   // Add custom column formatters

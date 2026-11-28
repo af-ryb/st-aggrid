@@ -6,7 +6,12 @@
  * What needs a live grid is in `test/test_grid_footer_unselectable.py`.
  */
 import assert from "node:assert/strict"
-import { markFootersUnselectable, type FooterHost, type FooterNode } from "../footers.ts"
+import {
+  dynamicCheckboxes,
+  markFootersUnselectable,
+  type FooterHost,
+  type FooterNode,
+} from "../footers.ts"
 
 function footer(): FooterNode & { events: string[] } {
   const events: string[] = []
@@ -71,3 +76,37 @@ function footer(): FooterNode & { events: string[] } {
 
 // --- no sibling, no parent -------------------------------------------------------
 assert.equal(markFootersUnselectable([{}, { sibling: null, parent: null }]), 0)
+
+// --- pinned copy of a footer marked with it ------------------------------------
+{
+  const pinned = footer()
+  const total = { ...footer(), pinnedSibling: pinned }
+  assert.equal(markFootersUnselectable([{ sibling: total }]), 2)
+  assert.equal(pinned.selectable, false)
+  assert.deepEqual(pinned.events, ["selectableChanged"])
+}
+
+// --- dynamicCheckboxes: a constant becomes a function of the same value --------
+// AG-Grid reads a row's `selectable` when it builds a checkbox only if
+// `checkboxes` is a function; with a constant, a re-created footer row shows one.
+{
+  for (const [given, expected] of [
+    [undefined, true],
+    [true, true],
+    [false, false],
+  ] as const) {
+    const out = dynamicCheckboxes({ mode: "multiRow", checkboxes: given })
+    assert.equal(typeof out.checkboxes, "function")
+    assert.equal((out.checkboxes as unknown as () => boolean)(), expected)
+    assert.equal(out.mode, "multiRow")
+  }
+  const callerFn = () => false
+  const kept = { mode: "multiRow", checkboxes: callerFn }
+  assert.equal(dynamicCheckboxes(kept), kept)
+  const input = { mode: "singleRow" }
+  dynamicCheckboxes(input)
+  assert.deepEqual(input, { mode: "singleRow" })
+  for (const junk of [undefined, null, "multiple", 7]) {
+    assert.equal(dynamicCheckboxes(junk), junk)
+  }
+}
