@@ -223,6 +223,8 @@ Python build: **hatchling** (via `uv build`).
   plain-Python imports.
 - `st_aggrid/frontend/build/` is committed to git on purpose — the project is
   installed straight from git and nothing builds the frontend at install time.
+  `.gitattributes` marks it `linguist-generated` and `-diff`, so pull requests
+  collapse it and `git diff` prints "Binary files differ" for it.
 
 ## Conventions
 
