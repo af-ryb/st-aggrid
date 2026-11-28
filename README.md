@@ -864,8 +864,9 @@ result.selected_rows   # None — nothing selected any more
   `selectionChanged` is listed too.
 - **Clears everything.** Every selected row goes, filtered-out rows included.
 - **State.** The button is disabled while nothing is selected and absent
-  while the grid has no `rowSelection`; adding or removing `rowSelection` on a
-  live grid shows or hides it with no remount.
+  while the grid has no `rowSelection`; adding `rowSelection` on a live grid
+  shows it, while removing row selection needs a remount (new `key`), as for
+  any option the live update does not carry.
 - **Label.** `toolbarItemParams.label` (default "Clear selection").
 - A component of the same name in `grid_options["components"]` replaces the
   built-in.

@@ -97,8 +97,9 @@ A vanilla AG-Grid component (`init` / `getGui` / `destroy` / `refresh`):
 - Enabled state = `api.getSelectedNodes().length > 0`, re-evaluated on
   `selectionChanged` and `modelUpdated` (rows replaced or regrouped).
 - Hidden (`display: none` on its GUI) when `api.getGridOption("rowSelection")`
-  is unset; re-evaluated on `gridOptionsChanged`, so a live update that adds or
-  removes row selection shows or hides it without a remount.
+  is unset; re-evaluated on `modelUpdated`, so a live update that adds
+  `rowSelection` shows it. Removing row selection needs a remount (new `key`),
+  as for any option the live update does not carry.
 - Click: `api.deselectAll()`, then the fork's clear callback (below).
 - Listeners are removed in `destroy`; `refresh` returns `true` after re-reading
   the label.

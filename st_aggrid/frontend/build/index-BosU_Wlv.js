@@ -204454,7 +204454,7 @@ class bli {
   }
   applyText() {
     const t = this.params.toolbarItemParams ?? {}, i = t.label ?? this.params.label ?? yli, s = t.tooltip ?? this.params.tooltip ?? i;
-    this.eLabel.textContent = i, this.eButton.setAttribute("aria-label", s), this.eButton.title = s;
+    this.eLabel.textContent = i, this.eButton.title = s, i ? this.eButton.removeAttribute("aria-label") : this.eButton.setAttribute("aria-label", s);
   }
   applyState() {
     const { api: t } = this.params;

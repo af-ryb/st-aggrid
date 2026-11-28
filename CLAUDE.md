@@ -253,7 +253,8 @@ Python build: **hatchling** (via `uv build`).
 - Ratio tests never hand-type an expected number: `test/ratio_fixture.py` owns
   the data and the arithmetic, and declares the nodes it cannot discriminate.
 - The pure modules (`colorScales/normalize.ts`, `schemes.ts`,
-  `overrides.ts`, `rowFill.ts`, `aggFuncs/rollupKey.ts`, `selection/footers.ts`, `selection/clearSelection.ts`) import nothing and are exercised by
+  `overrides.ts`, `rowFill.ts`, `aggFuncs/rollupKey.ts`, `selection/footers.ts`,
+  `selection/clearSelection.ts`) import nothing and are exercised by
   `src/*/__checks__/*.check.ts`, run with plain
   `node <path>.check.ts` — Node 22 strips the types, so the arithmetic has a
   fast test cycle without a JS test runner in a package that ships to the

@@ -14,10 +14,10 @@ import type { ClearSelectionHolder } from "./clearSelection"
 /** What a caller may put in the item's `toolbarItemParams`. */
 type ClearSelectionItemParams = { label?: string; tooltip?: string }
 
-// `gridOptionsChanged` is typed internal, but it reaches api listeners: it is
-// what ag-grid-react dispatches when the `gridOptions` prop changes. The fork's
-// own `updateGridOptions` path is covered by `modelUpdated` as well, since it
-// ends in `refreshClientSideRowModel` (see AgGridComponent).
+// `gridOptionsChanged` is typed internal, but it reaches api listeners: it
+// comes only from ag-grid-react's prop path. The fork's own `updateGridOptions`
+// path is carried by `modelUpdated` (from the unconditional
+// `refreshClientSideRowModel("group")`, see AgGridComponent), so both stay.
 const STATE_EVENTS: readonly AgPublicEventType[] = [
   "selectionChanged",
   "modelUpdated",
@@ -32,7 +32,8 @@ const STATE_EVENTS: readonly AgPublicEventType[] = [
  * theme's icon font for the glyph — no AG-Grid internal helper. Hidden while
  * the grid has no row selection, disabled while nothing is selected; both
  * re-read on `selectionChanged`, `modelUpdated` (rows replaced or regrouped)
- * and `gridOptionsChanged` (a live update adding or removing row selection).
+ * and `gridOptionsChanged` (ag-grid-react's prop path; a live update adding
+ * row selection arrives as `modelUpdated`).
  *
  * A click deselects everything — filtered-out rows included — and then calls
  * the per-mount holder `AgGridComponent` put in `context`, which sends
@@ -98,8 +99,10 @@ export class ClearSelectionToolbarItem implements IToolbarItemComp {
     const label = own.label ?? this.params.label ?? DEFAULT_CLEAR_LABEL
     const tooltip = own.tooltip ?? this.params.tooltip ?? label
     this.eLabel.textContent = label
-    this.eButton.setAttribute("aria-label", tooltip)
     this.eButton.title = tooltip
+    // The visible label is the accessible name; only an empty one needs help.
+    if (label) this.eButton.removeAttribute("aria-label")
+    else this.eButton.setAttribute("aria-label", tooltip)
   }
 
   private applyState(): void {
