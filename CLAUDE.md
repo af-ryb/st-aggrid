@@ -56,6 +56,8 @@ st_aggrid/                   # Python package
     │   ├── colorScales/menu.ts        # eligibility, the Colour scale ▸ item, the two menu-hook wrappers
     │   ├── colorScales/rowFill.ts     # stRowFill rules: sanitise + group-row predicate (pure)
     │   ├── selection/footers.ts      # footer rows never selectable: mark + dynamic checkboxes (pure)
+    │   ├── selection/clearSelection.ts # clear-selection item: names, button state, registration (pure)
+    │   ├── selection/clearSelectionToolbarItem.ts # the native toolbar component
     │   ├── colorScales/index.ts       # declaration resolution (three layers), cellStyle, registration
     │   ├── hooks/useAutoCollect.ts   # Auto-collect hook
     │   ├── hooks/useExplicitApiCall.ts
@@ -116,6 +118,19 @@ When updating AG-Grid:
    the legacy string mode, the colDef's `checkboxSelection`) is a function —
    while `checkboxes` is also read for truthiness, so `false` must stay a
    constant. Guard: `test/test_grid_footer_unselectable.py`.
+10. The clear-selection item rests on: a string `toolbar.items` entry resolved
+   through `gridOptions.components` (enterprise `normaliseItem` →
+   `userCompFactory`); `deselectAll()` with no mode clearing every selected
+   node (filtered-out included) and dispatching `selectionChanged`
+   synchronously with `source="apiSelectAll"`; the native toolbar rendering
+   under `AllEnterpriseModule` although `ToolbarModule` is not in its static
+   `dependsOn`. The live show/hide of the button after a `rowSelection` change
+   rides the `modelUpdated` the fork raises from its unconditional
+   `refreshClientSideRowModel("group")` after `updateGridOptions` — 36.1 has
+   no public option-changed event (`gridOptionsChanged` is dispatched only on
+   the ag-grid-react prop path); a `toolbar` change destroys and re-creates
+   the items (the component's `refresh()` is not called in 36.1). Guard:
+   `test/test_grid_clear_selection.py`.
 
 ## Build & Dev
 
@@ -238,7 +253,8 @@ Python build: **hatchling** (via `uv build`).
 - Ratio tests never hand-type an expected number: `test/ratio_fixture.py` owns
   the data and the arithmetic, and declares the nodes it cannot discriminate.
 - The pure modules (`colorScales/normalize.ts`, `schemes.ts`,
-  `overrides.ts`, `rowFill.ts`, `aggFuncs/rollupKey.ts`, `selection/footers.ts`) import nothing and are exercised by
+  `overrides.ts`, `rowFill.ts`, `aggFuncs/rollupKey.ts`, `selection/footers.ts`,
+  `selection/clearSelection.ts`) import nothing and are exercised by
   `src/*/__checks__/*.check.ts`, run with plain
   `node <path>.check.ts` — Node 22 strips the types, so the arithmetic has a
   fast test cycle without a JS test runner in a package that ships to the

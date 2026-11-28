@@ -15,7 +15,7 @@ From git:
 
 ```bash
 pip uninstall -y streamlit-aggrid  # only needed once, when upgrading from < 2.2.0
-pip install git+https://github.com/af-ryb/st-aggrid.git@v2.8.0
+pip install git+https://github.com/af-ryb/st-aggrid.git@v2.9.0
 ```
 
 Requires Python 3.13 or newer since 2.7.0.
@@ -125,8 +125,9 @@ event name is still a silent no-op.
 
 Two names in these lists belong to the component rather than to AG-Grid:
 `"stGetColorScaleState"` in `collect` (returned as `result.color_scale_state`)
-and `"stColorScaleChanged"` in `update_on`. See "Letting the reader choose a
-colour scale".
+and `"stColorScaleChanged"` in `update_on`; and `"stSelectionCleared"` in
+`update_on`, raised by the clear-selection toolbar item. See "Letting the reader
+choose a colour scale" and "Clear-selection button".
 
 **Caveat for auto-sized columns.** AG-Grid runs `autoSizeStrategy` at grid
 initialisation, but for `fitGridWidth` and `fitProvidedWidth` the actual fit
@@ -829,6 +830,51 @@ AgGrid(
     key="my_grid",
 )
 ```
+
+### Clear-selection button
+
+A native Quick Access Toolbar item that clears the grid's selection. List it by
+name in `toolbar["items"]`, or as an object to place or relabel it:
+
+```python
+from st_aggrid import AgGrid, CLEAR_SELECTION_TOOLBAR_ITEM  # "stClearSelectionToolbarItem"
+
+result = AgGrid(
+    df,
+    grid_options={"rowSelection": {"mode": "multiRow"}},
+    toolbar={"items": [
+        CLEAR_SELECTION_TOOLBAR_ITEM,                      # string form
+        # or: {"toolbarItem": CLEAR_SELECTION_TOOLBAR_ITEM,
+        #      "alignment": "right", "toolbarItemParams": {"label": "Reset"}},
+    ]},
+    enable_enterprise_modules=True,
+    key="my_grid",
+)
+result.event_name      # "stSelectionCleared" right after a click
+result.selected_rows   # None — nothing selected any more
+```
+
+- **Enterprise only.** The native toolbar does not render in community mode;
+  declaring the item without `enable_enterprise_modules` emits a warning and no
+  button appears.
+- **Always reports.** Every click sends the event `stSelectionCleared`
+  (source `uiClearSelection`) whether or not `update_on` lists it — read the
+  outcome from `result.event_name` and `result.selected_rows`. Listing it in
+  `update_on` changes nothing; a clear still reruns once, even if
+  `selectionChanged` is listed too.
+- **Clears everything.** Every selected row goes, filtered-out rows included.
+- **State.** The button is disabled while nothing is selected. A grid with
+  no `rowSelection` drops it from the toolbar, and a toolbar that declares
+  nothing else is not drawn at all, so a shared toolbar declaration leaves no
+  empty strip on such a grid. Adding `rowSelection` on a live grid brings the
+  button back. Dropping `rowSelection` from a live update removes the button,
+  but the grid stays selectable until a remount (new `key`), as for any
+  option the live update does not carry.
+- **Label.** `toolbarItemParams.label` (default "Clear selection").
+- A component of the same name in `grid_options["components"]` replaces the
+  built-in.
+
+Working example: `test/grid_clear_selection.py`.
 
 ## API Reference
 

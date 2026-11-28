@@ -25,9 +25,13 @@ The colour-scale names follow the prefixed convention from the start:
 ``COLOR_SCALE_CONTEXT_KEY``, ``COLOR_SCALE_SCHEMES``, ``COLOR_SCALE_MODES`` and
 ``COLOR_SCALE_SCOPES`` have no unprefixed aliases, and new code should not add
 any.
+
+``CLEAR_SELECTION_TOOLBAR_ITEM`` names the built-in "Clear selection" native
+toolbar item (``"stClearSelectionToolbarItem"``).
 """
 
 from st_aggrid.aggrid import AgGrid, call_grid_api
+from st_aggrid.clear_selection import CLEAR_SELECTION_TOOLBAR_ITEM
 from st_aggrid.column_state import (
     ColumnState,
     derive_overlay,
@@ -74,6 +78,7 @@ __all__ = [
     "AgGrid",
     "AgGridResult",
     "AgGridTheme",
+    "CLEAR_SELECTION_TOOLBAR_ITEM",
     "COLOR_SCALE_CONTEXT_KEY",
     "COLOR_SCALE_MODES",
     "COLOR_SCALE_SCHEMES",

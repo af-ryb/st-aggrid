@@ -89,4 +89,13 @@ def test_the_synthetic_colour_scale_event_cannot_be_debounced():
 
 
 def test_synthetic_events_are_the_literals_the_frontend_uses():
-    assert SYNTHETIC_UPDATE_ON_EVENTS == frozenset({"stColorScaleChanged"})
+    assert SYNTHETIC_UPDATE_ON_EVENTS == frozenset(
+        {"stColorScaleChanged", "stSelectionCleared"}
+    )
+
+
+def test_selection_cleared_is_synthetic():
+    assert "stSelectionCleared" in SYNTHETIC_UPDATE_ON_EVENTS
+    validate_update_on(["stSelectionCleared"])
+    with pytest.raises(ValueError, match="stSelectionCleared"):
+        validate_update_on([("stSelectionCleared", 200)])

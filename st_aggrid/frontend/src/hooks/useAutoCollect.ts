@@ -23,11 +23,13 @@ export const LIFECYCLE_EVENTS: ReadonlySet<string> = new Set([
 /**
  * Events the component raises itself. AG-Grid never emits them, so a listener
  * attached below would simply never fire; the owner of each event calls the
- * collector directly instead (`collectNow`). Mirrors
- * `SYNTHETIC_UPDATE_ON_EVENTS` in `st_aggrid/aggrid.py`.
+ * collector directly instead (`collectNow`) — the colour-scale menu when
+ * `update_on` names its event, the clear-selection toolbar item always.
+ * Mirrors `SYNTHETIC_UPDATE_ON_EVENTS` in `st_aggrid/aggrid.py`.
  */
 export const SYNTHETIC_EVENTS: ReadonlySet<string> = new Set([
   "stColorScaleChanged",
+  "stSelectionCleared",
 ])
 
 /**

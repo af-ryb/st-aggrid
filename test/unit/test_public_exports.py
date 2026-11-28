@@ -138,3 +138,7 @@ def test_row_fill_names_are_exported():
     assert validate_row_fill is row_fill.validate_row_fill
     assert "ROW_FILL_CONTEXT_KEY" in st_aggrid.__all__
     assert "validate_row_fill" in st_aggrid.__all__
+
+
+def test_clear_selection_toolbar_item_is_exported_with_its_frontend_literal():
+    assert st_aggrid.CLEAR_SELECTION_TOOLBAR_ITEM == "stClearSelectionToolbarItem"
