@@ -50,7 +50,7 @@ def go_to_app(page: Page, streamlit_app: StreamlitRunner):
           const grids = [...document.querySelectorAll('.ag-root-wrapper')];
           return grids.length >= 3
             && grids.every(g => g.querySelector('.ag-row[row-index="0"]') !== null)
-            && document.querySelectorAll('.ag-toolbar').length >= 3;
+            && document.querySelectorAll('.ag-toolbar').length >= 2;
         }""",
         timeout=60000,
     )
@@ -221,12 +221,17 @@ def test_custom_label_and_alignment(page: Page):
 
 
 def test_no_button_without_row_selection(page: Page):
-    expect(button(page, NO_SELECTION_GRID)).to_have_count(1)
-    expect(button(page, NO_SELECTION_GRID)).to_be_hidden()
+    """Without row selection the item leaves the toolbar, and a toolbar that
+    declared nothing else is not drawn at all — no empty strip above the
+    header. A live update adding `rowSelection` brings both back."""
+    toolbar = container(page, NO_SELECTION_GRID).locator(".ag-toolbar")
+    expect(button(page, NO_SELECTION_GRID)).to_have_count(0)
+    expect(toolbar).to_be_hidden()
     expect(page.get_by_test_id("stException")).to_have_count(0)
     runs = int(marker(page, "runs"))
     page.get_by_test_id("stWidgetLabel").get_by_text("select rows").click()
     eventually(lambda: _assert_equal(int(marker(page, "runs")) > runs, True))
+    expect(toolbar).to_be_visible()
     expect(button(page, NO_SELECTION_GRID)).to_be_visible()
     expect(button(page, NO_SELECTION_GRID)).to_be_disabled()
     expect(page.get_by_test_id("stException")).to_have_count(0)

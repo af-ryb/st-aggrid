@@ -19,7 +19,11 @@ import {
 } from "../colorScales"
 import { registerColorScaleMenu } from "../colorScales/menu"
 import { dynamicCheckboxes, dynamicColDefCheckboxes } from "../selection/footers"
-import { ST_CLEAR_SELECTION, registerClearSelectionItem } from "../selection/clearSelection"
+import {
+  ST_CLEAR_SELECTION,
+  registerClearSelectionItem,
+  withoutClearItemUnlessSelectable,
+} from "../selection/clearSelection"
 import type { ClearSelectionHolder } from "../selection/clearSelection"
 import { ClearSelectionToolbarItem } from "../selection/clearSelectionToolbarItem"
 
@@ -99,6 +103,14 @@ export function parseGridOptions(
   // names it (cheap), so a live `toolbar` change that adds it finds it; a
   // caller's component of the same name wins.
   registerClearSelectionItem(gridOptions, ClearSelectionToolbarItem, data.debug === true)
+  // A grid without row selection drops the item from its toolbar, so a
+  // toolbar declaring only this item is not drawn as an empty strip.
+  if (gridOptions.toolbar !== undefined) {
+    gridOptions.toolbar = withoutClearItemUnlessSelectable(
+      gridOptions.toolbar,
+      gridOptions.rowSelection
+    ) as GridOptions["toolbar"]
+  }
 
   // The item's route to the collector: one holder per mount on every parse,
   // like the rollup holder above — AG-Grid reads `context` at creation only,

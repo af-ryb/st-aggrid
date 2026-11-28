@@ -33,7 +33,9 @@ const STATE_EVENTS: readonly AgPublicEventType[] = [
  * the grid has no row selection, disabled while nothing is selected; both
  * re-read on `selectionChanged`, `modelUpdated` (rows replaced or regrouped)
  * and `gridOptionsChanged` (ag-grid-react's prop path; a live update adding
- * row selection arrives as `modelUpdated`).
+ * row selection arrives as `modelUpdated`). `parseGridOptions` normally drops
+ * the item from a toolbar without row selection before it is built; hiding
+ * here is a guard for any path that skips that parse.
  *
  * A click deselects everything — filtered-out rows included — and then calls
  * the per-mount holder `AgGridComponent` put in `context`, which sends

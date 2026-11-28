@@ -49,4 +49,31 @@ export function registerClearSelectionItem<T extends { components?: Record<strin
   return gridOptions
 }
 
+/** The toolbar with this item removed when the grid has no row selection.
+ *
+ *  The item hides itself on such a grid, but AG-Grid still draws the toolbar
+ *  row for any non-empty `items`, so a toolbar holding only this item would
+ *  show as an empty strip. Removing the entry instead leaves `items` empty
+ *  when nothing else is declared, and AG-Grid does not display an empty
+ *  toolbar. A live update that adds `rowSelection` brings the entry back.
+ *  Both the string and the `{toolbarItem}` object form are removed; the
+ *  input is not mutated, and is returned as given when there is nothing to
+ *  remove. */
+export function withoutClearItemUnlessSelectable(
+  toolbar: unknown,
+  rowSelection: unknown
+): unknown {
+  if (clearButtonState(rowSelection, 0) !== "hidden") return toolbar
+  if (toolbar === null || typeof toolbar !== "object") return toolbar
+  const items = (toolbar as { items?: unknown }).items
+  if (!Array.isArray(items)) return toolbar
+  const isClearItem = (item: unknown) =>
+    item === CLEAR_SELECTION_ITEM ||
+    (item !== null &&
+      typeof item === "object" &&
+      (item as { toolbarItem?: unknown }).toolbarItem === CLEAR_SELECTION_ITEM)
+  if (!items.some(isClearItem)) return toolbar
+  return { ...toolbar, items: items.filter((item) => !isClearItem(item)) }
+}
+
 export type ClearSelectionHolder = { onClear: () => void }

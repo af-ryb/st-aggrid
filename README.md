@@ -863,10 +863,13 @@ result.selected_rows   # None — nothing selected any more
   `update_on` changes nothing; a clear still reruns once, even if
   `selectionChanged` is listed too.
 - **Clears everything.** Every selected row goes, filtered-out rows included.
-- **State.** The button is disabled while nothing is selected and absent
-  while the grid has no `rowSelection`; adding `rowSelection` on a live grid
-  shows it, while removing row selection needs a remount (new `key`), as for
-  any option the live update does not carry.
+- **State.** The button is disabled while nothing is selected. A grid with
+  no `rowSelection` drops it from the toolbar, and a toolbar that declares
+  nothing else is not drawn at all, so a shared toolbar declaration leaves no
+  empty strip on such a grid. Adding `rowSelection` on a live grid brings the
+  button back. Dropping `rowSelection` from a live update removes the button,
+  but the grid stays selectable until a remount (new `key`), as for any
+  option the live update does not carry.
 - **Label.** `toolbarItemParams.label` (default "Clear selection").
 - A component of the same name in `grid_options["components"]` replaces the
   built-in.

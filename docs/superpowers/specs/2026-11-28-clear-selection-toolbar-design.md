@@ -100,6 +100,11 @@ A vanilla AG-Grid component (`init` / `getGui` / `destroy` / `refresh`):
   is unset; re-evaluated on `modelUpdated`, so a live update that adds
   `rowSelection` shows it. Removing row selection needs a remount (new `key`),
   as for any option the live update does not carry.
+- Without row selection `parseGridOptions` also drops the item from
+  `toolbar.items` (`withoutClearItemUnlessSelectable`): AG-Grid draws the
+  toolbar row for any non-empty `items`, so a toolbar holding only this item
+  would otherwise show as an empty strip. Added after the first review, when
+  the test app showed the strip.
 - Click: `api.deselectAll()`, then the fork's clear callback (below).
 - Listeners are removed in `destroy`; `refresh` returns `true` after re-reading
   the label.
