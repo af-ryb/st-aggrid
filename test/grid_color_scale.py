@@ -26,6 +26,10 @@ expected colours):
      against `scope: "level"` side by side, for a ramp and for `rank`, plus a
      `fill` that must reach the grand total. A floating number filter on
      `metric_b` is what the parent-scope stability test drives.
+  7  pivot mode with no pivot column, row-grouped by region then country — the
+     shape of a consumer grid whose reader can pivot but has not. AG-Grid then
+     displays the primary columns and `getPivotResultColumns()` is `null`. A
+     floating number filter on `metric_b` drives the repaint after the filter.
 
 Grids keep their indices; a new grid is always appended.
 
@@ -286,4 +290,37 @@ AgGrid(
     enable_enterprise_modules=True,
     height=360,
     key="color_scale_scope",
+)
+
+st.subheader("Pivot mode without a pivot column — repaint after filtering")
+AgGrid(
+    df,
+    grid_options={
+        **COMMON_OPTIONS,
+        "pivotMode": True,
+        "groupDefaultExpanded": -1,
+        "suppressAggFuncInHeader": True,
+        "columnDefs": [
+            {"colId": ROW_DIM, "field": ROW_DIM, "rowGroup": True, "rowGroupIndex": 0},
+            {"colId": LEAF_DIM, "field": LEAF_DIM, "rowGroup": True, "rowGroupIndex": 1},
+            # Filters the leaves before aggregation: `lessThan 15` keeps DE, FR,
+            # IT (-5, 0, 10) and drops every US row, as on grid 6.
+            {
+                "colId": "metric_b",
+                "field": "metric_b",
+                "aggFunc": "sum",
+                "filter": "agNumberColumnFilter",
+                "floatingFilter": True,
+                "filterParams": {"defaultOption": "lessThan"},
+                "width": 110,
+            },
+            metric_column(
+                "pivot_mode_pos", "metric_a", "positive", {"scheme": "positive"},
+                aggFunc="sum",
+            ),
+        ],
+    },
+    enable_enterprise_modules=True,
+    height=360,
+    key="color_scale_pivot_mode_no_pivot",
 )
