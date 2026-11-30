@@ -1,4 +1,5 @@
 import type { ColumnState, GridState } from "ag-grid-community"
+import { declaredRowGroupDefs } from "./declaredGrouping"
 
 type CSSDict = { [key: string]: { [key: string]: string } }
 
@@ -144,36 +145,7 @@ export function extractColumnStateFromDefs(
 export function extractRowGroupColumns(
   columnDefs: any[] | undefined
 ): string[] {
-  if (!columnDefs || !Array.isArray(columnDefs)) return []
-
-  const groups: { colId: string; index: number }[] = []
-
-  function walk(defs: any[]) {
-    for (const def of defs) {
-      if (def.children && Array.isArray(def.children)) {
-        walk(def.children)
-        continue
-      }
-      const colId = def.colId ?? def.field
-      if (!colId) continue
-
-      // rowGroupIndex takes precedence over initialRowGroupIndex. Python
-      // passes `null` to mean "not grouped", so use `in` rather than `??`
-      // to distinguish explicit-null from not-set — otherwise the nullish
-      // fallback would re-group the column on the ungroup transition.
-      const idx =
-        "rowGroupIndex" in def ? def.rowGroupIndex : def.initialRowGroupIndex
-      if (idx != null) {
-        groups.push({ colId, index: idx })
-      } else if (def.rowGroup === true) {
-        groups.push({ colId, index: groups.length })
-      }
-    }
-  }
-
-  walk(columnDefs)
-  groups.sort((a, b) => a.index - b.index)
-  return groups.map((g) => g.colId)
+  return declaredRowGroupDefs(columnDefs).map((def) => (def.colId ?? def.field) as string)
 }
 
 /**

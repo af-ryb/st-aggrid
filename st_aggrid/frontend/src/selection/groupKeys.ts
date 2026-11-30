@@ -1,7 +1,7 @@
 /**
  * The group keys of a selection, from the live row tree. Pure: no imports.
  *
- * Rules (docs/superpowers/specs/2026-11-30-selection-group-keys-design.md):
+ * Rules (see README, "Selection group keys"):
  *  0. a grouping or grain column without a field -> null (not applicable)
  *  1. no grouping and no grain -> null;  2. nothing selected -> []
  *  3. walk the visible child lists (childrenAfterAggFilter, else
@@ -58,7 +58,7 @@ export function selectionGroupKeys(
   const extras: string[] = []
   for (const f of grain) {
     if (f == null) return null
-    if (!names.includes(f)) extras.push(f)
+    if (!names.includes(f) && !extras.includes(f)) extras.push(f)
   }
   if (!root) return []
 

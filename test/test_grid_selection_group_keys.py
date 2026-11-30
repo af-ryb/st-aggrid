@@ -34,6 +34,7 @@ FLAT_GRID = 2
 UNCOLLECTED_GRID = 3
 CLEAR_GRID = 4
 REGROUPED_GRID = 5
+INDEX_ONLY_GRID = 6
 
 AUTO = '[col-id^="ag-Grid-AutoColumn"]'
 SETTLE = 1.5
@@ -303,3 +304,11 @@ def test_regrouped_whole_group_still_collapses(page: Page):
     tick_group(page, REGROUPED_GRID, "EU")
     wait_json(page, "keys_5", [{"region": "EU"}])
     wait_marker(page, "rows_5", str(leaves_of(region="EU")))
+
+
+# --- grid 6: the declared grain includes an index-only grouping column -------
+
+
+def test_index_only_grain_column_stays_in_the_leaf_key(page: Page):
+    tick_leaf(page, INDEX_ONLY_GRID, 1)
+    wait_json(page, "keys_6", [{"region": "EU", "country": "DE"}])
