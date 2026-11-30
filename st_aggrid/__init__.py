@@ -28,10 +28,14 @@ any.
 
 ``CLEAR_SELECTION_TOOLBAR_ITEM`` names the built-in "Clear selection" native
 toolbar item (``"stClearSelectionToolbarItem"``).
+
+``SELECTION_GROUP_KEYS`` is the ``collect`` method name (``"stGetSelectionGroupKeys"``)
+that fills ``AgGridResult.selection_group_keys``.
 """
 
 from st_aggrid.aggrid import AgGrid, call_grid_api
 from st_aggrid.clear_selection import CLEAR_SELECTION_TOOLBAR_ITEM
+from st_aggrid.selection_group_keys import SELECTION_GROUP_KEYS
 from st_aggrid.column_state import (
     ColumnState,
     derive_overlay,
@@ -79,6 +83,7 @@ __all__ = [
     "AgGridResult",
     "AgGridTheme",
     "CLEAR_SELECTION_TOOLBAR_ITEM",
+    "SELECTION_GROUP_KEYS",
     "COLOR_SCALE_CONTEXT_KEY",
     "COLOR_SCALE_MODES",
     "COLOR_SCALE_SCHEMES",

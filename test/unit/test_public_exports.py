@@ -142,3 +142,8 @@ def test_row_fill_names_are_exported():
 
 def test_clear_selection_toolbar_item_is_exported_with_its_frontend_literal():
     assert st_aggrid.CLEAR_SELECTION_TOOLBAR_ITEM == "stClearSelectionToolbarItem"
+
+
+def test_selection_group_keys_constant():
+    assert st_aggrid.SELECTION_GROUP_KEYS == "stGetSelectionGroupKeys"
+    assert "SELECTION_GROUP_KEYS" in st_aggrid.__all__

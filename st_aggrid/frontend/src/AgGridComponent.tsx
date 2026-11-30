@@ -45,6 +45,8 @@ import type { AgGridData } from "./types/AgGridTypes"
 import { ColorScaleRuntime, attachColorScaleInvalidation, clearStats } from "./colorScales"
 import { sanitizeState, serializeState } from "./colorScales/overrides"
 import { markFootersUnselectable, type FooterHost } from "./selection/footers"
+import { selectionGroupKeys } from "./selection/groupKeys"
+import type { KeyTreeNode } from "./selection/groupKeys"
 import { CLEAR_SELECTION_EVENT, CLEAR_SELECTION_SOURCE } from "./selection/clearSelection"
 import type { ClearSelectionHolder } from "./selection/clearSelection"
 
@@ -526,16 +528,42 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
     [data.update_on]
   )
 
-  // `stGetColorScaleState` in `collect` reads the live map. Stable for the
-  // mount: the runtime object never changes identity.
+  // `stGetColorScaleState` in `collect` reads the live map; stable for the
+  // mount, the runtime object never changes identity. `stGetSelectionGroupKeys`
+  // walks the live row tree of the api it is handed (see selection/groupKeys.ts).
   const extraCollectors = useMemo<ExtraCollectors>(
     () => ({
       stGetColorScaleState: {
         key: "colorScaleState",
         read: () => serializeState(colorScaleRuntimeRef.current!.overrides),
       },
+      stGetSelectionGroupKeys: {
+        key: "selectionGroupKeys",
+        read: (api) => {
+          if (api.isDestroyed()) return null
+          const columns = api.getRowGroupColumns()
+          const fields = columns.map((c) => c.getColDef().field)
+          if (debug) {
+            columns.forEach((c) => {
+              if (c.getColDef().field == null) {
+                console.warn(
+                  `stGetSelectionGroupKeys: row-group column "${c.getColId()}" has no field; group keys are unavailable`
+                )
+              }
+            })
+          }
+          let root: KeyTreeNode | null = null
+          api.forEachNode((node) => {
+            if (root) return
+            let top: any = node
+            while (top.parent) top = top.parent
+            root = top as KeyTreeNode
+          })
+          return selectionGroupKeys(root, fields)
+        },
+      },
     }),
-    []
+    [debug]
   )
 
   // Auto-collect hook — needs a stable `gridApi` value that changes exactly

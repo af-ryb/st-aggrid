@@ -92,6 +92,18 @@ class AgGridResult:
         return None
 
     @property
+    def selection_group_keys(self) -> Optional[List[Dict[str, Any]]]:
+        """Group keys of the selection, as ``{field: value}`` dicts, or ``None``
+        until a collect that included ``"stGetSelectionGroupKeys"`` has run,
+        without row grouping, or with a grouping column that has no ``field``.
+        ``[]`` means nothing visible is selected. Leaves hidden by any grid
+        filter are excluded, unlike ``selected_rows``. Values are the raw row
+        values."""
+        if self._grid_state:
+            return self._grid_state.get("selectionGroupKeys")
+        return None
+
+    @property
     def displayed_row_count(self) -> Optional[int]:
         """Number of displayed rows (if collected)."""
         if self._grid_state:
