@@ -201,10 +201,19 @@ step "Typecheck"
 ) || die "tsc reported errors"
 ok "tsc clean"
 
-# The pure colour-scale modules run directly under node (v22 strips types), so
-# they have a test cycle with no JS test runner. Absent on older tags.
-checks=("$FRONTEND_DIR"/src/colorScales/__checks__/*.check.ts)
-if [ -e "${checks[0]}" ]; then
+# Nothing else lints the Python: there is no pre-commit hook and no CI, so an
+# error introduced between releases would otherwise ship unnoticed.
+step "Lint"
+uv run ruff check st_aggrid test || die "ruff reported errors"
+ok "ruff clean"
+
+# The pure modules (colour scales, aggregators, selection) run directly under
+# node (v22 strips types), so they have a test cycle with no JS test runner.
+# Every `src/*/__checks__/` folder is a gate; absent on older tags.
+shopt -s nullglob
+checks=("$FRONTEND_DIR"/src/*/__checks__/*.check.ts)
+shopt -u nullglob
+if [ "${#checks[@]}" -gt 0 ]; then
     step "Pure-module checks"
     for check in "${checks[@]}"; do
         node "$check" || die "$(basename "$check") failed"

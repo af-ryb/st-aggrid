@@ -1,7 +1,6 @@
 import json
 from st_aggrid import AgGrid, JsCode
 import streamlit as st
-import pandas as pd
 
 
 """grid launches with json data and grid options"""
