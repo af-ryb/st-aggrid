@@ -56,6 +56,7 @@ st_aggrid/                   # Python package
     │   ├── colorScales/menu.ts        # eligibility, the Colour scale ▸ item, the two menu-hook wrappers
     │   ├── colorScales/rowFill.ts     # stRowFill rules: sanitise + group-row predicate (pure)
     │   ├── selection/footers.ts      # footer rows never selectable: mark + dynamic checkboxes (pure)
+    │   ├── selection/groupKeys.ts    # selection as minimal-cover group keys (pure)
     │   ├── selection/clearSelection.ts # clear-selection item: names, button state, registration (pure)
     │   ├── selection/clearSelectionToolbarItem.ts # the native toolbar component
     │   ├── colorScales/index.ts       # declaration resolution (three layers), cellStyle, registration
@@ -131,6 +132,15 @@ When updating AG-Grid:
    the ag-grid-react prop path); a `toolbar` change destroys and re-creates
    the items (the component's `refresh()` is not called in 36.1). Guard:
    `test/test_grid_clear_selection.py`.
+11. The selection group keys (`stGetSelectionGroupKeys`) rest on: a group's
+   `allLeafChildren` (every leaf under it, filtered or not); `childrenAfterFilter`
+   (column/quick filters) and `childrenAfterAggFilter`, which only the
+   aggregate-filter stage sets (pivot value-column filters, `groupAggFiltering`)
+   and which leaves `childrenAfterFilter` untouched, so visibility is the latter
+   falling back to the former; the root found by climbing `.parent` from the
+   first `forEachNode` node; `rowGroupColumn` / `api.getRowGroupColumns()` for
+   the grouping fields; and a leaf's own `isSelected()` (never a group's
+   tri-state). Guard: `test/test_grid_selection_group_keys.py`.
 
 ## Build & Dev
 
@@ -254,7 +264,7 @@ Python build: **hatchling** (via `uv build`).
   the data and the arithmetic, and declares the nodes it cannot discriminate.
 - The pure modules (`colorScales/normalize.ts`, `schemes.ts`,
   `overrides.ts`, `rowFill.ts`, `aggFuncs/rollupKey.ts`, `selection/footers.ts`,
-  `selection/clearSelection.ts`) import nothing and are exercised by
+  `selection/clearSelection.ts`, `selection/groupKeys.ts`) import nothing and are exercised by
   `src/*/__checks__/*.check.ts`, run with plain
   `node <path>.check.ts` — Node 22 strips the types, so the arithmetic has a
   fast test cycle without a JS test runner in a package that ships to the
