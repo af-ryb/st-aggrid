@@ -876,6 +876,64 @@ result.selected_rows   # None — nothing selected any more
 
 Working example: `test/grid_clear_selection.py`.
 
+### Selection group keys
+
+For a grouped grid, the selection can be read as the *groups* that are
+selected instead of the leaves under them. A group key is a plain object
+`{grouping field: raw value}` over the row-grouping columns, outermost first.
+Add the method to `collect`:
+
+```python
+from st_aggrid import AgGrid, SELECTION_GROUP_KEYS  # "stGetSelectionGroupKeys"
+
+result = AgGrid(
+    df,
+    grid_options={
+        "columnDefs": [
+            {"field": "region", "rowGroup": True},
+            {"field": "country", "rowGroup": True},
+            {"field": "sales", "aggFunc": "sum"},
+        ],
+        "rowSelection": {"mode": "multiRow", "groupSelects": "descendants"},
+    },
+    collect=[SELECTION_GROUP_KEYS],
+    enable_enterprise_modules=True,
+    key="my_grid",
+)
+result.selection_group_keys
+# [{"region": "EU"}, {"region": "US", "country": "CA"}]
+```
+
+- **Minimal cover.** A group whose every leaf is selected and visible yields
+  one key at its own level: its ancestors' fields plus its own. A partly
+  selected group yields the keys of its selected descendants, recursively.
+  Above, the whole EU group is ticked (one key) and one country under US.
+  Keys are deduplicated and kept in tree order. The payload grows with the
+  number of ticked groups, not leaves, so `getSelectedRows` can be dropped
+  from `collect`.
+- **Raw values.** A value is `leaf.data[field]` exactly as `selected_rows`
+  returns it: dates in the same form, `None` for a NULL (never `""`), not the
+  cell label, `valueFormatter`, `keyCreator` or AG-Grid's group key. A group
+  whose leaves hold different raw values for a key field (a `keyCreator` or
+  `valueGetter` grouping dates by month) is never collapsed; its leaves'
+  keys are emitted instead.
+- **Filtered-out leaves are excluded.** Only leaves the reader can see count:
+  a leaf hidden by a column filter, the quick filter or an aggregate filter
+  (a filter on a pivot value column, or `groupAggFiltering`) contributes
+  nothing, and a group with a hidden leaf is not collapsed. A key never
+  widens the selection past what is visible. This is narrower than
+  `selected_rows`, which still holds hidden selected rows.
+- **Pivot mode.** Works the same; pivot columns never enter a key.
+- **`None` vs `[]`.** `[]` means nothing is selected (also right after the
+  clear-selection button). `None` means not applicable: no active row
+  grouping, a grouping column without `colDef.field` (a `valueGetter`-only
+  column has no raw value), or no collect that included the method has run.
+  Fall back to `selected_rows` on `None`.
+- **`groupSelects: "self"`** reads only leaves, so a group's own tick yields
+  `[]`. Use `"descendants"` (or `"filteredDescendants"`).
+
+Working example: `test/grid_selection_group_keys.py`.
+
 ## API Reference
 
 ### `AgGrid()`
@@ -914,6 +972,7 @@ Working example: `test/grid_clear_selection.py`.
 | `.event_name` | str / None | Triggering event or action name |
 | `.event_data` | dict / None | Serialized event data |
 | `.color_scale_state` | dict / None | Reader's per-column colour-scale choices, or None until a collect that included `"stGetColorScaleState"` has run |
+| `.selection_group_keys` | list[dict] / None | Minimal cover of the selection as `{field: raw value}` group keys, or None when not applicable or until a collect that included `"stGetSelectionGroupKeys"` has run |
 | `.api_response` | dict / None | Explicit API call response |
 | `.data` | DataFrame / None | Original input data |
 | `.get(key, default)` | Any | Access any collected value |

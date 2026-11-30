@@ -115,3 +115,26 @@ def test_color_scale_state_is_none_until_collected():
         original_data=None,
     )
     assert result.color_scale_state is None
+
+
+def test_selection_group_keys_reads_the_collected_value():
+    component = _component_result(grid_state={"selectionGroupKeys": [{"region": "EU"}]})
+    result = AgGridResult(component_result=component, original_data=None)
+    assert result.selection_group_keys == [{"region": "EU"}]
+
+
+def test_selection_group_keys_keeps_empty_list_and_none():
+    result = AgGridResult(
+        component_result=_component_result(grid_state={"selectionGroupKeys": []}),
+        original_data=None,
+    )
+    assert result.selection_group_keys == []
+    result = AgGridResult(
+        component_result=_component_result(grid_state={"columnState": []}),
+        original_data=None,
+    )
+    assert result.selection_group_keys is None
+    result = AgGridResult(
+        component_result=_component_result(grid_state=None), original_data=None
+    )
+    assert result.selection_group_keys is None

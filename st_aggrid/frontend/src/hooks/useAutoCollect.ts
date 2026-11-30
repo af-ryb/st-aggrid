@@ -38,7 +38,7 @@ export const SYNTHETIC_EVENTS: ReadonlySet<string> = new Set([
  * object, whose extensibility is not a documented guarantee. `key` is explicit
  * because `toKey` only strips a leading `get`.
  */
-export type ExtraCollectors = Record<string, { key: string; read: () => unknown }>
+export type ExtraCollectors = Record<string, { key: string; read: (api: GridApi) => unknown }>
 
 /**
  * Run one auto-collect under `eventName` and post the result to the host.
@@ -174,7 +174,7 @@ export function useAutoCollect({
               ? extraCollectors[method]
               : undefined
           if (extra) {
-            result[extra.key] = extra.read()
+            result[extra.key] = extra.read(target)
             continue
           }
           const fn = (target as any)[method]
