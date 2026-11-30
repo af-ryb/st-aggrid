@@ -543,8 +543,23 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
           if (api.isDestroyed()) return null
           const columns = api.getRowGroupColumns()
           const fields = columns.map((c) => c.getColDef().field)
+          // The declared grouping, read afresh on every call: getColDef() holds
+          // the colDef as declared, not the live grouping the reader changed.
+          const grainColumns = (api.getColumns() ?? [])
+            .filter((c) => {
+              const def = c.getColDef()
+              return def.rowGroup || def.initialRowGroup
+            })
+            .map((c, position) => ({ c, position }))
+            .sort((a, b) => {
+              const indexOf = (c: typeof a.c) =>
+                c.getColDef().rowGroupIndex ?? c.getColDef().initialRowGroupIndex ?? 0
+              return indexOf(a.c) - indexOf(b.c) || a.position - b.position
+            })
+            .map(({ c }) => c)
+          const grain = grainColumns.map((c) => c.getColDef().field)
           if (debug) {
-            columns.forEach((c) => {
+            columns.concat(grainColumns).forEach((c) => {
               if (c.getColDef().field == null) {
                 console.warn(
                   `stGetSelectionGroupKeys: row-group column "${c.getColId()}" has no field; group keys are unavailable`
@@ -559,7 +574,7 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
             while (top.parent) top = top.parent
             root = top as KeyTreeNode
           })
-          return selectionGroupKeys(root, fields)
+          return selectionGroupKeys(root, fields, grain)
         },
       },
     }),

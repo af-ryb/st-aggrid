@@ -139,7 +139,8 @@ When updating AG-Grid:
    and which leaves `childrenAfterFilter` untouched, so visibility is the latter
    falling back to the former; the root found by climbing `.parent` from the
    first `forEachNode` node; `rowGroupColumn` / `api.getRowGroupColumns()` for
-   the grouping fields; and a leaf's own `isSelected()` (never a group's
+   the grouping fields; `getColDef()` returning the declared `rowGroup` /
+   `initialRowGroup`, not the live grouping; and a leaf's own `isSelected()` (never a group's
    tri-state). Guard: `test/test_grid_selection_group_keys.py`.
 
 ## Build & Dev
