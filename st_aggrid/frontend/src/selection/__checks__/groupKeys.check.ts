@@ -80,13 +80,15 @@ function tree(
 }
 
 const F = ["region", "country"]
+const D1 = "2026-01-01"
+const D2 = "2026-01-02"
 const rows = (): Row[] => [
-  { region: "EU", country: "DE", id: 1 },
-  { region: "EU", country: "DE", id: 2 },
-  { region: "EU", country: "FR", id: 3 },
-  { region: "US", country: "US", id: 4 },
-  { region: "US", country: "US", id: 5 },
-  { region: null, country: null, id: 6 },
+  { region: "EU", country: "DE", id: 1, install_date: D1 },
+  { region: "EU", country: "DE", id: 2, install_date: D1 },
+  { region: "EU", country: "FR", id: 3, install_date: D2 },
+  { region: "US", country: "US", id: 4, install_date: D2 },
+  { region: "US", country: "US", id: 5, install_date: D1 },
+  { region: null, country: null, id: 6, install_date: D1 },
 ]
 const ids = (...n: number[]) => (r: Row) => n.includes(r.id as number)
 
@@ -218,6 +220,46 @@ assert.deepEqual(
   [{ region: "EU", country: "FR" }],
 )
 
+// --- grain: a grain column ungrouped -> leaf keys keep it; group keys do not ---------
+{
+  const t = tree(rows(), ["region"], { selected: ids(1) })
+  assert.deepEqual(selectionGroupKeys(t, ["region"], F), [{ region: "EU", country: "DE" }])
+  const whole = tree(rows(), ["region"], { selected: ids(1, 2, 3, 4) })
+  assert.deepEqual(selectionGroupKeys(whole, ["region"], F), [
+    { region: "EU" },
+    { region: "US", country: "US" },
+  ])
+}
+// --- grain: grouping reordered -> current fields first, nothing lost -----------------
+assert.deepEqual(
+  selectionGroupKeys(tree(rows(), ["country", "region"], { selected: ids(1) }), ["country", "region"], F),
+  [{ country: "DE", region: "EU" }],
+)
+// --- grain: every grouping removed -> leaf keys over the grain, not null -------------
+{
+  const rs = [
+    ...rows(),
+    { region: null, country: "XX", id: 9, install_date: D1 },
+  ]
+  assert.deepEqual(
+    selectionGroupKeys(tree(rs, [], { selected: ids(1, 9) }), [], F),
+    [{ region: "EU", country: "DE" }, { region: null, country: "XX" }],
+  )
+}
+// --- grain: grouped by a column outside it -> the extra field rides along ------------
+assert.deepEqual(
+  selectionGroupKeys(tree(rows(), ["install_date"], { selected: ids(1) }), ["install_date"], F),
+  [{ install_date: D1, region: "EU", country: "DE" }],
+)
+// --- grain: a grain column without a field -> null; both empty -> null ---------------
+assert.equal(selectionGroupKeys(tree(rows(), ["region"]), ["region"], ["region", undefined]), null)
+assert.equal(selectionGroupKeys(tree(rows(), []), [], []), null)
+// --- grain == grouping: identical to 2.10.0 ------------------------------------------
+assert.deepEqual(
+  selectionGroupKeys(tree(rows(), F, { selected: ids(1, 2, 3, 4) }), F, F),
+  selectionGroupKeys(tree(rows(), F, { selected: ids(1, 2, 3, 4) }), F),
+)
+
 // --- invariant: keys select exactly the visible selected leaves -------------------------
 {
   let seed = 12345
@@ -225,10 +267,12 @@ assert.deepEqual(
   const pick = <T>(xs: T[]) => xs[Math.floor(rnd() * xs.length)]
   const tuple = (r: Row, fs: string[]) => JSON.stringify(fs.map((f) => r[f] ?? null))
   for (let n = 0; n < 200; n++) {
-    const fields = ["a", "b", "c"].slice(0, 2 + Math.floor(rnd() * 2))
+    const grain = ["a", "b", "c"].slice(0, 2 + Math.floor(rnd() * 2))
+    // current grouping: a random-order subset of the grain, possibly empty
+    const fields = grain.filter(() => rnd() < 0.6).sort(() => rnd() - 0.5)
     const domain = [null, 0, "x", "y"]
     const rs: Row[] = Array.from({ length: 3 + Math.floor(rnd() * 12) }, () =>
-      Object.fromEntries(fields.map((f) => [f, pick(domain)])),
+      Object.fromEntries(grain.map((f) => [f, pick(domain)])),
     )
     const sel = new Set(rs.filter(() => rnd() < 0.6))
     const hid = new Set(rs.filter(() => rnd() < 0.2))
@@ -253,14 +297,14 @@ assert.deepEqual(
       }
     }
     walk(root)
-    const expected = new Set(visible.filter((r) => sel.has(r)).map((r) => tuple(r, fields)))
-    const keys = selectionGroupKeys(root, fields)!
+    const expected = new Set(visible.filter((r) => sel.has(r)).map((r) => tuple(r, grain)))
+    const keys = selectionGroupKeys(root, fields, grain)!
     const matched = new Set(
       rs
         .filter((r) =>
           keys.some((k) => Object.entries(k).every(([f, v]) => (r[f] ?? null) === v)),
         )
-        .map((r) => tuple(r, fields)),
+        .map((r) => tuple(r, grain)),
     )
     assert.deepEqual([...matched].sort(), [...expected].sort(), `tree ${n}`)
     assert.equal(new Set(keys.map((k) => JSON.stringify(k))).size, keys.length, `dedup ${n}`)
