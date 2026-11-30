@@ -1,7 +1,6 @@
 import streamlit as st
 from st_aggrid import AgGrid, JsCode
 import pandas as pd
-import json
 
 TESTS = list(range(21))
 

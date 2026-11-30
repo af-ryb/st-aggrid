@@ -253,7 +253,8 @@ Python build: **hatchling** (via `uv build`).
 
 ## Conventions
 
-- Python: no formatter enforced, but `ruff` is in dev dependencies.
+- Python: no formatter enforced; `ruff check st_aggrid test` must be clean —
+  `scripts/release.sh` refuses to tag otherwise (there is no pre-commit hook or CI).
 - TypeScript: standard React patterns, functional components with hooks.
 - Commits: imperative mood, descriptive of what changed.
 - Tests: `test/unit/` is pure Python (no browser, no Streamlit runtime).

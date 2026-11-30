@@ -69,7 +69,7 @@ def test_grid_performance_1m_records(page: Page):
     grid_full_load_time = grid_loaded_time - start_time
     interaction_time = interaction_end_time - interaction_start_time
     
-    print(f"\n=== Grid Performance Metrics ===")
+    print("\n=== Grid Performance Metrics ===")
     print(f"Grid initialization time: {grid_initialization_time:.2f} seconds")
     print(f"Grid full load time: {grid_full_load_time:.2f} seconds")
     print(f"Row interaction time: {interaction_time:.3f} seconds")
@@ -143,7 +143,7 @@ def test_grid_pagination_performance(page: Page):
     pagination_end_time = time.time()
     pagination_time = pagination_end_time - pagination_start_time
     
-    print(f"\n=== Pagination Performance ===")
+    print("\n=== Pagination Performance ===")
     print(f"Page navigation time: {pagination_time:.3f} seconds")
     
     # Performance assertion for pagination
