@@ -924,10 +924,15 @@ result.selection_group_keys
   widens the selection past what is visible. This is narrower than
   `selected_rows`, which still holds hidden selected rows.
 - **Pivot mode.** Works the same; pivot columns never enter a key.
+- **Regrouping.** A leaf's key covers the colDefs' declared grouping
+  (`rowGroup` / `initialRowGroup` / `rowGroupIndex` / `initialRowGroupIndex`,
+  by the same rules as `extractRowGroupColumns`) even when the reader ungroups or reorders
+  columns in the tool panel; a group key covers the current grouping.
+  Grouping by an undeclared column adds that field.
 - **`None` vs `[]`.** `[]` means nothing is selected (also right after the
-  clear-selection button). `None` means not applicable: no active row
-  grouping, a grouping column without `colDef.field` (a `valueGetter`-only
-  column has no raw value), or no collect that included the method has run.
+  clear-selection button). `None` means not applicable: neither an active
+  nor a declared row grouping, a grouping column (live or declared) without
+  `colDef.field` (a `valueGetter`-only column has no raw value), or no collect that included the method has run.
   Fall back to `selected_rows` on `None`.
 - **`groupSelects: "self"`** reads only leaves, so a group's own tick yields
   `[]`. Use `"descendants"` (or `"filteredDescendants"`).

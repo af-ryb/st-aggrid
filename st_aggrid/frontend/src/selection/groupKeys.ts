@@ -1,15 +1,16 @@
 /**
  * The group keys of a selection, from the live row tree. Pure: no imports.
  *
- * Rules (docs/superpowers/specs/2026-11-30-selection-group-keys-design.md):
- *  0. a grouping column without a field -> null (not applicable)
- *  1. no grouping -> null;  2. nothing selected -> []
+ * Rules (see README, "Selection group keys"):
+ *  0. a grouping or grain column without a field -> null (not applicable)
+ *  1. no grouping and no grain -> null;  2. nothing selected -> []
  *  3. walk the visible child lists (childrenAfterAggFilter, else
  *     childrenAfterFilter); a group that is fully selected, fully visible and
  *     raw-uniform emits its own key and is not descended, a visible selected
  *     leaf emits its full-grain key
- *  4. a key is `{field: raw value}` over the grouping columns down to the
- *     node's level; undefined reads as null
+ *  4. a group key is `{field: raw value}` over the grouping columns down to the
+ *     node's level; a leaf key is the current grouping plus the rest of the
+ *     grain (grain order); undefined reads as null
  *  5. raw-uniform: every leaf holds the same raw value (===) per key field
  *  6. keys are deduplicated, first-seen order
  *  7. leaves hidden by a filter contribute nothing
@@ -40,17 +41,24 @@ interface Walk {
 
 const raw = (node: KeyTreeNode, field: string): unknown => node.data?.[field] ?? null
 
-/** `fields`: row-group columns' colDef.field, outermost first; a
- *  `null`/`undefined` entry = a grouping column without a field (rule 0). */
+/** `fields`: row-group columns' colDef.field, outermost first; `grain`: the
+ *  declared grain columns (default none). A `null`/`undefined` entry in either
+ *  = a column without a field (rule 0). */
 export function selectionGroupKeys(
   root: KeyTreeNode | null | undefined,
   fields: ReadonlyArray<string | null | undefined>,
+  grain: ReadonlyArray<string | null | undefined> = [],
 ): GroupKey[] | null {
-  if (fields.length === 0) return null
+  if (fields.length === 0 && grain.length === 0) return null
   const names: string[] = []
   for (const f of fields) {
     if (f == null) return null
     names.push(f)
+  }
+  const extras: string[] = []
+  for (const f of grain) {
+    if (f == null) return null
+    if (!names.includes(f) && !extras.includes(f)) extras.push(f)
   }
   if (!root) return []
 
@@ -60,11 +68,17 @@ export function selectionGroupKeys(
     return key
   }
 
+  const leafKeyOf = (node: KeyTreeNode): GroupKey => {
+    const key = keyOf(node, names.length)
+    for (const f of extras) key[f] = raw(node, f)
+    return key
+  }
+
   const visit = (node: KeyTreeNode): Walk => {
     if (!node.group) {
       const selected = node.isSelected() === true
       return {
-        keys: selected ? [keyOf(node, names.length)] : [],
+        keys: selected ? [leafKeyOf(node)] : [],
         visibleSelected: selected ? 1 : 0,
         visibleCount: 1,
       }

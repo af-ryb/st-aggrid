@@ -33,6 +33,8 @@ PIVOT_GRID = 1
 FLAT_GRID = 2
 UNCOLLECTED_GRID = 3
 CLEAR_GRID = 4
+REGROUPED_GRID = 5
+INDEX_ONLY_GRID = 6
 
 AUTO = '[col-id^="ag-Grid-AutoColumn"]'
 SETTLE = 1.5
@@ -51,7 +53,7 @@ def go_to_app(page: Page, streamlit_app: StreamlitRunner):
     page.wait_for_function(
         """() => {
           const grids = [...document.querySelectorAll('.ag-root-wrapper')];
-          return grids.length >= 5
+          return grids.length >= 6
             && grids.every(g => g.querySelector('.ag-row[row-index="0"]') !== null)
             && document.querySelectorAll('[class*="st-key-g"] .ag-toolbar').length >= 1;
         }""",
@@ -288,3 +290,25 @@ def test_clear_button_gives_empty_list(page: Page):
     container(page, CLEAR_GRID).locator(".ag-toolbar .ag-toolbar-button").click()
     wait_json(page, "keys_4", [])
     wait_marker(page, "rows_4", "0")
+
+
+# --- grid 5: declared grain differs from the live grouping -------------------
+
+
+def test_regrouped_leaf_key_keeps_the_ungrouped_grain_field(page: Page):
+    tick_leaf(page, REGROUPED_GRID, 1)
+    wait_json(page, "keys_5", [{"region": "EU", "country": "DE"}])
+
+
+def test_regrouped_whole_group_still_collapses(page: Page):
+    tick_group(page, REGROUPED_GRID, "EU")
+    wait_json(page, "keys_5", [{"region": "EU"}])
+    wait_marker(page, "rows_5", str(leaves_of(region="EU")))
+
+
+# --- grid 6: the declared grain includes an index-only grouping column -------
+
+
+def test_index_only_grain_column_stays_in_the_leaf_key(page: Page):
+    tick_leaf(page, INDEX_ONLY_GRID, 1)
+    wait_json(page, "keys_6", [{"region": "EU", "country": "DE"}])

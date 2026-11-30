@@ -10,6 +10,10 @@ Every grid has `rowSelection = multiRow` with `groupSelects: "descendants"`.
   2  no grouping.
   3  grouping `region`, collected WITHOUT `SELECTION_GROUP_KEYS`.
   4  grouping `region -> country` and the native clear-selection item.
+  5  declared `region -> country`, live grouping `region` only (the reader
+     ungrouped `country`): a leaf key keeps the declared grain.
+  6  like 5, but `country` declares its grouping by `initialRowGroupIndex`
+     only (no `rowGroup`).
 
 Each grid prints `keys_<i>=<json>`, `rows_<i>=<n>` and `tuples_<i>=<json>`:
 the sorted grouping tuples of its `selected_rows` (grids 0, 1, 3, 4).
@@ -133,4 +137,34 @@ show(
         ],
     },
     toolbar={"items": [CLEAR_SELECTION_TOOLBAR_ITEM]},
+)
+
+st.subheader("5 — declared region -> country, live region only")
+show(
+    5,
+    {
+        "groupDefaultExpanded": -1,
+        "columnDefs": [
+            {"field": "region", "rowGroup": True, "hide": True},
+            {"field": "country", "rowGroup": True, "hide": True},
+            *LEAF_COLUMNS,
+        ],
+    },
+    columns_state=[{"colId": "country", "rowGroup": False}],
+    columns_state_mode="merge",
+)
+
+st.subheader("6 — index-only declared grain, live region only")
+show(
+    6,
+    {
+        "groupDefaultExpanded": -1,
+        "columnDefs": [
+            {"field": "region", "rowGroup": True, "hide": True},
+            {"field": "country", "initialRowGroupIndex": 1, "hide": True},
+            *LEAF_COLUMNS,
+        ],
+    },
+    columns_state=[{"colId": "country", "rowGroup": False}],
+    columns_state_mode="merge",
 )

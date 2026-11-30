@@ -37,6 +37,7 @@ import {
   extractRowGroupColumnsFromState,
   injectProAssets,
 } from "./utils/gridUtils"
+import { declaredRowGroupDefs } from "./utils/declaredGrouping"
 
 import { parseGridOptions, parseData, parseRows } from "./utils/parsers"
 import { buildRollupIndex } from "./aggFuncs/stRollup"
@@ -543,14 +544,25 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
           if (api.isDestroyed()) return null
           const columns = api.getRowGroupColumns()
           const fields = columns.map((c) => c.getColDef().field)
+          // The declared grouping, read afresh on every call and by the same
+          // rules as extractRowGroupColumns: getColDef() holds the colDef as
+          // declared, not the live grouping the reader changed.
+          const grainDefs = declaredRowGroupDefs(
+            (api.getColumns() ?? []).map((c) => c.getColDef())
+          )
+          const grain = grainDefs.map((def) => def.field)
           if (debug) {
-            columns.forEach((c) => {
-              if (c.getColDef().field == null) {
+            const warned = new Set<string>()
+            columns
+              .map((c) => ({ id: c.getColId(), field: c.getColDef().field }))
+              .concat(grainDefs.map((def) => ({ id: (def.colId ?? def.field) as string, field: def.field })))
+              .forEach(({ id, field }) => {
+                if (field != null || warned.has(id)) return
+                warned.add(id)
                 console.warn(
-                  `stGetSelectionGroupKeys: row-group column "${c.getColId()}" has no field; group keys are unavailable`
+                  `stGetSelectionGroupKeys: grouping or grain column "${id}" has no field; group keys are unavailable`
                 )
-              }
-            })
+              })
           }
           let root: KeyTreeNode | null = null
           api.forEachNode((node) => {
@@ -559,7 +571,7 @@ const AgGridComponent: React.FC<AgGridComponentProps> = ({
             while (top.parent) top = top.parent
             root = top as KeyTreeNode
           })
-          return selectionGroupKeys(root, fields)
+          return selectionGroupKeys(root, fields, grain)
         },
       },
     }),

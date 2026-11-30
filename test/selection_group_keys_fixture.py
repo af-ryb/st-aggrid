@@ -44,6 +44,7 @@ GROUPING = {
     1: ["region", "install_date"],
     3: ["region"],
     4: ["region", "country"],
+    5: ["region", "country"],
 }
 
 
