@@ -70,12 +70,20 @@ export function selectionGroupKeys(
       }
     }
     const keys: GroupKey[] = []
+    const ids = new Set<string>()
     let visibleSelected = 0
     let visibleCount = 0
     for (const child of node.childrenAfterAggFilter ?? node.childrenAfterFilter ?? []) {
       if (child.footer || child.rowPinned != null) continue
       const w = visit(child)
-      keys.push(...w.keys)
+      // no spread: a huge child list would overflow the call stack; dedup here
+      // so a non-collapsing group passes up only its distinct keys
+      for (const k of w.keys) {
+        const id = JSON.stringify(Object.entries(k))
+        if (ids.has(id)) continue
+        ids.add(id)
+        keys.push(k)
+      }
       visibleSelected += w.visibleSelected
       visibleCount += w.visibleCount
     }

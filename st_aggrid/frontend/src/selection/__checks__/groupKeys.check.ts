@@ -266,3 +266,31 @@ assert.deepEqual(
     assert.equal(new Set(keys.map((k) => JSON.stringify(k))).size, keys.length, `dedup ${n}`)
   }
 }
+
+// --- a huge non-collapsing group must not overflow the stack (no spread of its keys) ----
+{
+  const N = 200_000
+  const rows: Row[] = Array.from({ length: N }, (_, i) => ({ region: "EU", id: i }))
+  const leaves: KeyTreeNode[] = rows.map((r, i) => ({
+    level: 1,
+    data: r,
+    isSelected: () => i !== 0,
+  }))
+  const group: KeyTreeNode = {
+    level: 0,
+    group: true,
+    allLeafChildren: leaves,
+    childrenAfterFilter: leaves,
+    isSelected: () => undefined,
+  }
+  const root: KeyTreeNode = {
+    level: -1,
+    group: true,
+    allLeafChildren: leaves,
+    childrenAfterFilter: [group],
+    isSelected: () => undefined,
+  }
+  const t0 = Date.now()
+  assert.deepEqual(selectionGroupKeys(root, ["region"]), [{ region: "EU" }], "200k leaves, one unticked")
+  assert.ok(Date.now() - t0 < 2000, "large group stays fast")
+}

@@ -901,7 +901,7 @@ result = AgGrid(
     key="my_grid",
 )
 result.selection_group_keys
-# [{"region": "EU"}, {"region": "US", "country": "US"}]
+# [{"region": "EU"}, {"region": "US", "country": "CA"}]
 ```
 
 - **Minimal cover.** A group whose every leaf is selected and visible yields

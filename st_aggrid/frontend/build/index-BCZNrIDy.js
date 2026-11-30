@@ -204560,22 +204560,26 @@ function Mli(e, t) {
     return c;
   }, n = (a) => {
     if (!a.group) {
-      const g = a.isSelected() === !0;
+      const p = a.isSelected() === !0;
       return {
-        keys: g ? [s(a, i.length)] : [],
-        visibleSelected: g ? 1 : 0,
+        keys: p ? [s(a, i.length)] : [],
+        visibleSelected: p ? 1 : 0,
         visibleCount: 1
       };
     }
-    const l = [];
-    let c = 0, u = 0;
-    for (const g of a.childrenAfterAggFilter ?? a.childrenAfterFilter ?? []) {
-      if (g.footer || g.rowPinned != null) continue;
-      const p = n(g);
-      l.push(...p.keys), c += p.visibleSelected, u += p.visibleCount;
+    const l = [], c = /* @__PURE__ */ new Set();
+    let u = 0, h = 0;
+    for (const p of a.childrenAfterAggFilter ?? a.childrenAfterFilter ?? []) {
+      if (p.footer || p.rowPinned != null) continue;
+      const f = n(p);
+      for (const m of f.keys) {
+        const y = JSON.stringify(Object.entries(m));
+        c.has(y) || (c.add(y), l.push(m));
+      }
+      u += f.visibleSelected, h += f.visibleCount;
     }
-    const h = a.level + 1, d = a.allLeafChildren ?? [];
-    return h > 0 && c > 0 && c === u && u === d.length && Ili(d, i.slice(0, h)) ? { keys: [s(d[0], h)], visibleSelected: c, visibleCount: u } : { keys: l, visibleSelected: c, visibleCount: u };
+    const d = a.level + 1, g = a.allLeafChildren ?? [];
+    return d > 0 && u > 0 && u === h && h === g.length && Ili(g, i.slice(0, d)) ? { keys: [s(g[0], d)], visibleSelected: u, visibleCount: h } : { keys: l, visibleSelected: u, visibleCount: h };
   }, r = /* @__PURE__ */ new Set(), o = [];
   for (const a of n(e).keys) {
     const l = JSON.stringify(Object.entries(a));
