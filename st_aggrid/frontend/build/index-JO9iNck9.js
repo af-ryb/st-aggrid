@@ -204260,7 +204260,7 @@ function nli(e, t = !1) {
   }), e;
 }
 function rli(e) {
-  const t = (e.isPivotMode() ? e.getPivotResultColumns() : e.getColumns()) ?? [], i = e.getGridOption("context");
+  const t = [...e.getColumns() ?? [], ...e.getPivotResultColumns() ?? []], i = e.getGridOption("context");
   return t.filter((s) => cRe(s.getColDef(), s, i) !== null).map((s) => s.getColId());
 }
 function oli(e) {

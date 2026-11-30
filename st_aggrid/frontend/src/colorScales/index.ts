@@ -425,11 +425,13 @@ export function registerColorScales(
   return gridOptions
 }
 
-/** Every displayed column that the colour scale paints. Derived on demand
- * rather than cached at attach time so it stays correct across
- * `updateGridOptions` and across pivot mode being toggled. */
+/** Every column that the colour scale paints. Derived on demand rather than
+ * cached at attach time so it stays correct across `updateGridOptions` and
+ * across pivot mode being toggled. Both lists, as the picker's repaint takes
+ * them: pivot mode with no pivot column displays the primary columns, and
+ * `getPivotResultColumns()` is `null` there. */
 function paintedColumnIds(api: GridApi): string[] {
-  const columns = (api.isPivotMode() ? api.getPivotResultColumns() : api.getColumns()) ?? []
+  const columns = [...(api.getColumns() ?? []), ...(api.getPivotResultColumns() ?? [])]
   const context = api.getGridOption("context")
   return columns
     .filter((column) => resolveFor(column.getColDef(), column, context) !== null)

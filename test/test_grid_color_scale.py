@@ -40,6 +40,7 @@ BUILDER_GRID = 3
 DEFAULT_CELLSTYLE_GRID = 4
 PHASE2_FLAT_GRID = 5
 SCOPE_GRID = 6
+PIVOT_MODE_GRID = 7
 
 #: The flat grid's body rows, in fixture order: DE, FR, IT, CA, NY, TX.
 FLAT_ROWS = tuple(f"body:{index}" for index in range(6))
@@ -61,7 +62,7 @@ def go_to_app(page: Page, streamlit_app: StreamlitRunner):
     page.get_by_role("img", name="Running...").is_hidden()
     page.wait_for_selector(".ag-root-wrapper", timeout=60000)
     page.wait_for_function(
-        "() => document.querySelectorAll('.ag-root-wrapper').length >= 7",
+        "() => document.querySelectorAll('.ag-root-wrapper').length >= 8",
         timeout=60000,
     )
     # The grouped grid (index 1) is the last of the three to settle: 2 region
@@ -83,6 +84,15 @@ def go_to_app(page: Page, streamlit_app: StreamlitRunner):
         """() => {
              const grid = document.querySelectorAll('.ag-root-wrapper')[6];
              return !!grid && grid.querySelectorAll('.ag-row').length >= 9;
+           }""",
+        timeout=60000,
+    )
+    # Grid 7 shows two region groups and six country groups, no leaves (pivot
+    # mode), and is the last grid on the page.
+    page.wait_for_function(
+        """() => {
+             const grid = document.querySelectorAll('.ag-root-wrapper')[7];
+             return !!grid && grid.querySelectorAll('.ag-row').length >= 8;
            }""",
         timeout=60000,
     )
@@ -348,6 +358,59 @@ def test_filtering_rescales_the_column(page: Page):
     # via the 8-bit channel, which is the resolution the browser actually has.
     assert half_up(after["body:2"]["pos_minmax"][3] * 255) != half_up(
         before["body:2"]["pos_minmax"][3] * 255
+    )
+
+
+def test_filtering_repaints_a_pivot_mode_grid_without_pivot_columns(page: Page):
+    """Pivot mode with no pivot column displays the primary columns, and
+    `getPivotResultColumns()` is `null` there. The repaint after
+    `modelUpdated` must still reach the painted columns, or the rows already on
+    screen keep the colours of the population before the filter."""
+    it_row = 3  # EU, DE, FR, IT: the country groups sit under their region
+    before = cell_backgrounds(page, PIVOT_MODE_GRID)
+    assert_painted(
+        before[f"body:{it_row}"]["pivot_mode_pos"],
+        expected_rgba("positive", METRIC_A, 300.0),
+        "IT before",
+    )
+    it_background_before = page.evaluate(
+        """([gridIndex, rowIndex]) => {
+             const grid = document.querySelectorAll('.ag-root-wrapper')[gridIndex];
+             const cell = grid.querySelector(
+               `.ag-row[row-index="${rowIndex}"] .ag-cell[col-id="pivot_mode_pos"]`);
+             return getComputedStyle(cell).backgroundColor;
+           }""",
+        [PIVOT_MODE_GRID, it_row],
+    )
+
+    grid = page.locator(".ag-root-wrapper").nth(PIVOT_MODE_GRID)
+    grid.locator('.ag-floating-filter[col-id="metric_b"] input:not([disabled])').fill("15")
+    page.wait_for_function(
+        """(gridIndex) => {
+             const grid = document.querySelectorAll('.ag-root-wrapper')[gridIndex];
+             return grid.querySelectorAll('.ag-row').length === 4;
+           }""",
+        arg=PIVOT_MODE_GRID,
+        timeout=10000,
+    )
+    # IT keeps its row and its value, so nothing but the colour scale's own
+    # repaint can change its colour: a missing repaint times out here.
+    page.wait_for_function(
+        """([gridIndex, rowIndex, previousBackground]) => {
+             const grid = document.querySelectorAll('.ag-root-wrapper')[gridIndex];
+             const cell = grid.querySelector(
+               `.ag-row[row-index="${rowIndex}"] .ag-cell[col-id="pivot_mode_pos"]`);
+             return !!cell && getComputedStyle(cell).backgroundColor !== previousBackground;
+           }""",
+        arg=[PIVOT_MODE_GRID, it_row, it_background_before],
+        timeout=10000,
+    )
+
+    after = cell_backgrounds(page, PIVOT_MODE_GRID)
+    assert_painted(
+        after[f"body:{it_row}"]["pivot_mode_pos"],
+        expected_rgba("positive", [100.0, 200.0, 300.0], 300.0),
+        "IT after",
     )
 
 
